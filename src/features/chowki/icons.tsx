@@ -148,3 +148,94 @@ export const IconJournal = (p: IconProps) => (
     <path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6zM6 3.5v17M3.5 8H6M3.5 12H6M3.5 16H6M10 9h5M10 13h3.5" />
   </Svg>
 );
+/** A question in a speech bubble: Ask the chart. */
+export const IconAsk = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" />
+    <path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.8-1.1 1.6M12 15.4v.1" />
+  </Svg>
+);
+/** A line with turning points: the life timeline. */
+export const IconTimeline = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 12h18" />
+    <circle cx="6.5" cy="12" r="1.8" />
+    <circle cx="13" cy="12" r="1.8" />
+    <path d="M18.5 9.2l2.5 2.8-2.5 2.8M6.5 10.2V6M13 13.8V18" />
+  </Svg>
+);
+/** A level balance: the dosha check, weighed calmly. */
+export const IconDosha = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 4v16M7 20h10M5 7h14" />
+    <path d="M5 7l-2.5 6a2.7 2.7 0 0 0 5 0L5 7zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0L19 7z" />
+  </Svg>
+);
+/** Two rings on a calendar leaf: a date for an occasion. */
+export const IconOccasion = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+    <circle cx="10" cy="15" r="2.4" />
+    <circle cx="14" cy="15" r="2.4" />
+  </Svg>
+);
+/** A name tag: names for a baby. */
+export const IconNames = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0l-8.5-8.5z" />
+    <circle cx="8" cy="8" r="1.4" />
+  </Svg>
+);
+/** Columns side by side: compare matches. */
+export const IconCompare = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4" width="7" height="16" rx="1.8" />
+    <rect x="13.5" y="4" width="7" height="16" rx="1.8" />
+    <path d="M6 9h2M6 12.5h2M16 9h2M16 12.5h2" />
+  </Svg>
+);
+/** The Sun back at its birth place: the yearly chart. */
+export const IconReturn = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="3.2" />
+    <path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.2 3v3.6h-3.6" />
+  </Svg>
+);
+/** A clock being set: the birth-time check. */
+export const IconClock = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Svg>
+);
+/** Arrows between two phones: move to another phone. */
+export const IconTransfer = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="7" height="12" rx="1.6" />
+    <rect x="14" y="8" width="7" height="12" rx="1.6" />
+    <path d="M12 5.5h4.5V7M12 18.5H7.5V17" />
+  </Svg>
+);
+/** A bell: reminders. */
+export const IconBell = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2zM10 20.5a2.2 2.2 0 0 0 4 0" />
+  </Svg>
+);
+/** A document: the birth report. */
+export const IconReport = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6.5 3.5h7.5l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5z" />
+    <path d="M14 3.5v4h4M8.5 12h7M8.5 15.5h7" />
+  </Svg>
+);
+/** Four tiles: everything else. */
+export const IconMore = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+  </Svg>
+);

@@ -1,0 +1,385 @@
+/* The match report: the birth report's sheet (report.css, `.report`) with the few pieces a match adds.
+   Everything inside the sheet is sized in em from `.rp-paper`, so print sets the body size once. */
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.mr-band__pic {
+  width: 100%;
+  max-width: 400px;
+  margin: 6px auto 0;
+}
+@media (min-width: 900px) {
+  .mr-band__pic {
+    max-width: 400px;
+  }
+}
+
+/* ── Cover: the names and the answer ──────────────────────────────────── */
+.mr-amp {
+  font: 400 0.6em var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+.mr-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1.75em;
+  margin-top: 1.25em;
+  padding-top: 1em;
+  border-top: 1px solid var(--rp-rule);
+}
+.mr-answer__w {
+  font: 520 2.75em / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.mr-answer__t {
+  flex: 1 1 16em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.mr-answer__n b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.mr-answer__s {
+  color: var(--ink-muted);
+  font-size: 0.9375em;
+}
+
+/* ── The two people ───────────────────────────────────────────────────── */
+.mr-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5em;
+}
+@media (min-width: 560px) {
+  .mr-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2em;
+  }
+}
+.mr-person {
+  min-width: 0;
+}
+.mr-person__who {
+  font-size: 0.8125em;
+  color: var(--ink-muted);
+}
+.mr-person__name {
+  margin: 0.05em 0 0;
+  font: 540 1.375em / 1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.mr-person__dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55em;
+  margin: 0.7em 0 0;
+}
+
+/* ── The five headings ────────────────────────────────────────────────── */
+.mr-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mr-parts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.3em 1em;
+  padding: 0.7em 0;
+}
+.mr-parts li:first-child {
+  padding-top: 0.2em;
+}
+.mr-parts li + li {
+  border-top: 1px solid var(--rp-hair);
+}
+.mr-parts__l {
+  font-weight: 600;
+}
+.mr-parts__w {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mr-parts .v-meter,
+.mr-parts__line {
+  grid-column: 1 / -1;
+}
+.mr-parts .v-meter {
+  height: 4px;
+}
+.mr-parts__line {
+  font-size: 0.9375em;
+  color: var(--ink-muted);
+}
+
+/* ── The 36 points ────────────────────────────────────────────────────── */
+.mr-table tbody th {
+  white-space: nowrap;
+}
+.mr-table .rp-now {
+  font-weight: 600;
+}
+.mr-table tfoot th,
+.mr-table tfoot td {
+  border-top: 1px solid var(--rp-rule);
+  border-bottom: 0;
+  font-weight: 650;
+}
+@media (max-width: 559px) {
+  /* on a phone each test becomes three short lines rather than a table that scrolls sideways */
+  .mr-table,
+  .mr-table tbody,
+  .mr-table tfoot {
+    display: block;
+  }
+  .mr-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mr-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15em 1em;
+    padding: 0.6em 0;
+    border-bottom: 1px solid var(--rp-hair);
+  }
+  .mr-table tfoot tr {
+    border-bottom: 0;
+    border-top: 1px solid var(--rp-rule);
+  }
+  .mr-table th,
+  .mr-table td,
+  .mr-table tfoot th,
+  .mr-table tfoot td {
+    padding: 0;
+    border: 0;
+  }
+  .mr-table tbody th {
+    white-space: normal;
+  }
+  .mr-table td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ── South Indian check ───────────────────────────────────────────────── */
+.mr-ink {
+  color: var(--ink);
+}
+.mr-south__list {
+  list-style: none;
+  margin: 0.8em 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5em 2em;
+  font-size: 0.9375em;
+  line-height: 1.4;
+}
+@media (min-width: 640px) {
+  .mr-south__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mr-south__list li {
+  display: flex;
+  gap: 0.6em;
+  min-width: 0;
+}
+.mr-mark {
+  flex: none;
+  width: 1.1em;
+  font-weight: 700;
+  text-align: center;
+}
+.mr-south__list .rp-sk {
+  font-size: 0.9em;
+}
+
+/* ── Kuja doṣa ────────────────────────────────────────────────────────── */
+.mr-kuja__line {
+  font-weight: 600;
+}
+.mr-kuja__dl {
+  margin: 0.7em 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7em 2em;
+  font-size: 0.9375em;
+}
+@media (min-width: 640px) {
+  .mr-kuja__dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mr-kuja__dl dt {
+  font-size: 0.875em;
+  color: var(--ink-muted);
+}
+.mr-kuja__dl dd {
+  margin: 0.1em 0 0;
+}
+.mr-small {
+  margin-top: 0.5em !important;
+  color: var(--ink-muted);
+}
+
+/* ── Print: two A4 pages. Page one is who and the answer; page two is the tradition behind it. ── */
+@media print {
+  .mrep .mr-page2 {
+    break-before: page;
+  }
+  .mrep .rp-paper {
+    font-size: 9.5pt;
+    line-height: 1.38;
+  }
+  .mrep .rp-sec {
+    margin-bottom: 4mm;
+  }
+  .mrep .rp-h {
+    margin-bottom: 0.45em;
+    font-size: 13pt;
+  }
+  .mrep .rp-cover__name {
+    font-size: 21pt;
+  }
+  .mrep .mr-answer {
+    margin-top: 3mm;
+    padding-top: 2.5mm;
+    gap: 2mm 8mm;
+  }
+  .mrep .mr-answer__w {
+    font-size: 25pt;
+  }
+  .mrep .mr-answer__s {
+    font-size: 9pt;
+  }
+  .mrep .mr-two {
+    grid-template-columns: 1fr 1fr;
+    gap: 10mm;
+  }
+  .mrep .mr-person__name {
+    font-size: 12.5pt;
+  }
+  .mrep .mr-person__dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4mm 5mm;
+    margin-top: 1.6mm;
+    font-size: 9pt;
+  }
+  .mrep .rp-pair {
+    gap: 8mm;
+  }
+  .mrep .rp-fig .chart-wrap {
+    max-width: 58mm;
+  }
+  .mrep .rp-fig figcaption {
+    margin-top: 1.2mm;
+    font-size: 9pt;
+  }
+  .mrep .rp-note {
+    margin-top: 1.6mm !important;
+    font-size: 8pt;
+    line-height: 1.4;
+  }
+  .mrep .mr-parts li {
+    grid-template-columns: 36mm 27mm 26mm minmax(0, 1fr);
+    align-items: center;
+    gap: 0 4mm;
+    padding: 1.1mm 0;
+    break-inside: avoid;
+  }
+  .mrep .mr-parts li:first-child {
+    padding-top: 0;
+  }
+  .mrep .mr-parts .v-meter,
+  .mrep .mr-parts__line {
+    grid-column: auto;
+  }
+  .mrep .mr-parts__l {
+    line-height: 1.25;
+  }
+  .mrep .mr-parts__l .rp-sk {
+    display: block;
+    font-size: 7.5pt;
+  }
+  .mrep .mr-parts__line {
+    font-size: 8.5pt;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  /* backgrounds are not printed by default: the meter is drawn as a box with its fill asked for exactly */
+  .mrep .v-meter {
+    box-sizing: border-box;
+    height: 2.2mm;
+    border: 0.75pt solid var(--ink);
+    border-radius: 0;
+    background: none;
+  }
+  .mrep .v-meter > span {
+    border-radius: 0;
+    background: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .mrep .mr-table {
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+  .mrep .mr-table th,
+  .mrep .mr-table td {
+    padding: 0.55mm 3mm 0.55mm 0;
+  }
+  .mrep .mr-table .rp-sk {
+    font-size: 7.5pt;
+  }
+  .mrep .mr-page2,
+  .mrep .mr-page2 ~ .rp-sec {
+    margin-bottom: 3.2mm;
+  }
+  .mrep .rp-lead {
+    font-size: 9pt;
+  }
+  .mrep .mr-south__list {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9mm 8mm;
+    margin-top: 1.4mm;
+    font-size: 8pt;
+    line-height: 1.28;
+  }
+  .mrep .mr-south__list li,
+  .mrep .mr-kuja__dl > div {
+    break-inside: avoid;
+  }
+  .mrep .mr-kuja__dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 8mm;
+    margin-top: 1.4mm;
+    font-size: 8pt;
+    line-height: 1.32;
+  }
+  .mrep .rp-method {
+    padding: 2mm 4mm;
+    font-size: 8pt;
+  }
+  .mrep .rp-method__dl {
+    line-height: 1.4;
+  }
+  .mrep .rp-footer {
+    font-size: 10pt;
+  }
+  .mrep .mr-small {
+    margin-top: 1mm !important;
+    font-size: 8pt;
+  }
+}

@@ -11,6 +11,7 @@ const config: CapacitorConfig = {
     SplashScreen: { backgroundColor: "#0f0e0c", launchAutoHide: false, launchFadeOutDuration: 240 },
     StatusBar: { overlaysWebView: true, style: "DARK", backgroundColor: "#0f0e0c" },
     Camera: { presentationStyle: "fullscreen" },
+    LocalNotifications: { smallIcon: "ic_stat_vyom", iconColor: "#B04A12" },
   },
 };
 export default config;

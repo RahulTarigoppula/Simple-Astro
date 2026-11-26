@@ -67,8 +67,8 @@ describe("Find", () => {
     expect(within(nav).getAllByRole("link")).toHaveLength(15);
     expect(within(nav).getByRole("link", { name: "Today" })).toHaveAttribute("href", "/");
     expect(within(nav).getByRole("link", { name: "Forecast" })).toHaveAttribute("href", `/forecast/${ID}`);
-    expect(within(nav).getByRole("link", { name: "Palm" })).toHaveAttribute("href", `/hast/${ID}`);
-    expect(within(nav).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/drawer");
+    expect(within(nav).getByRole("link", { name: "Ask the chart" })).toHaveAttribute("href", `/ask/${ID}`);
+    expect(within(nav).getByRole("link", { name: "All tools" })).toHaveAttribute("href", "/tools");
     // an example fills the search
     fireEvent.click(within(dlg).getByRole("button", { name: "week ahead" }));
     expect(box).toHaveValue("week ahead");

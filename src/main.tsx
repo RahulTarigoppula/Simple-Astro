@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { router, warmScreens } from "./app/router";
+import { currentLang, ensureLang } from "./i18n/core";
 import { isNative } from "./platform/native";
 import { unlockAudioOnFirstGesture } from "./platform/sound";
 
@@ -50,16 +51,24 @@ if (!isNative()) {
   });
 } else {
   void import("@capacitor/splash-screen").then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 240 }));
+  void import("./platform/notify").then(({ startReminders }) => startReminders());
 }
 
 const root = document.getElementById("root");
 if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <MotionConfig reducedMotion="user">
-        <RouterProvider router={router} />
-      </MotionConfig>
-    </StrictMode>,
-  );
-  warmScreens();
+  const start = () => {
+    createRoot(root).render(
+      <StrictMode>
+        <MotionConfig reducedMotion="user">
+          <RouterProvider router={router} />
+        </MotionConfig>
+      </StrictMode>,
+    );
+    warmScreens();
+  };
+  // A Telugu, Hindi or Tamil reader's table is fetched before the first paint (it is small and cached),
+  // so they never see a flash of English; if it is slow to come, the app starts anyway.
+  const lang = currentLang();
+  if (lang === "en") start();
+  else void Promise.race([ensureLang(lang), new Promise((r) => setTimeout(r, 1200))]).then(start);
 }

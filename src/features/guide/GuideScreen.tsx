@@ -16,6 +16,28 @@ const STEPS: Array<{ title: string; body: string; to: string }> = [
   { title: "Check today", body: "The Hindu almanac for any day and place.", to: "/today" },
   { title: "Explore the myths", body: "Every planet, sign and star has a story.", to: "/explore" },
   { title: "Match a partner", body: "How two people fit, scored out of 100 from the 36-point Guna Milan.", to: "/milan" },
+  {
+    title: "Ask the chart",
+    body: "Pick a question about work, marriage, home, travel or timing; read a plain answer with the reasons.",
+    to: "/ask",
+  },
+  { title: "See your life as chapters", body: "The life timeline, with your own turning points placed on it.", to: "/timeline" },
+  {
+    title: "Check the doshas, calmly",
+    body: "Manglik, Kāla Sarpa, Sāḍe Sātī: what really applies, and how sure tradition is.",
+    to: "/dosha",
+  },
+  {
+    title: "Find a date for an occasion",
+    body: "A wedding, housewarming, naming or a vehicle, weighed for everyone involved.",
+    to: "/occasion",
+  },
+  { title: "Choose a baby's name", body: "Names that begin with the sound of the birth star, with meanings.", to: "/names" },
+  {
+    title: "Open everything else",
+    body: "Compare matches, the yearly chart, reminders, moving to another phone: all under More.",
+    to: "/tools",
+  },
   { title: "Ask about today", body: "On Today, tap what you have in mind (travel, a talk, a new start) for a plain answer.", to: "/" },
   { title: "Pick a good day", body: "The best days ahead for what you want to do, with the reasons.", to: "/pick" },
   { title: "Follow the festivals", body: "The Hindu calendar for the year ahead, worked out for your place.", to: "/festivals" },

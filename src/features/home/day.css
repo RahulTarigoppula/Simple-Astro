@@ -388,3 +388,10 @@
     grid-column-start: 2;
   }
 }
+
+/* The flagship door: Ask the chart */
+.home-tiles > li.home-tiles__ask > .v-row {
+  box-shadow:
+    var(--shadow-card),
+    inset 0 0 0 1px var(--card-edge-strong);
+}

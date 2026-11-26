@@ -17,7 +17,7 @@ function renderAt(path: string) {
     [
       { path: "/", element: page("home") },
       { path: "/today", element: page("almanac") },
-      { path: "/explore", element: page("explore") },
+      { path: "/tools", element: page("tools") },
     ],
     { initialEntries: [path] },
   );
@@ -37,8 +37,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("the tab bar", () => {
   it("marks the tab you are on, with one sliding mark", () => {
-    const { container } = renderAt("/explore");
-    const on = screen.getByRole("link", { name: "Explore the sky and its stories" });
+    const { container } = renderAt("/tools");
+    const on = screen.getByRole("link", { name: "All tools" });
     expect(on).toHaveAttribute("aria-current", "page");
     expect(container.querySelectorAll(".v-nav__pill")).toHaveLength(1);
     expect(on.querySelector(".v-nav__pill")).not.toBeNull();
@@ -46,11 +46,11 @@ describe("the tab bar", () => {
 
   it("scrolls the screen to its top when the tab you are on is tapped again", () => {
     const tick = vi.spyOn(haptics, "selection").mockImplementation(() => undefined);
-    const { router } = renderAt("/explore");
+    const { router } = renderAt("/tools");
     const scrollTo = scrolled(900);
-    fireEvent.click(screen.getByRole("link", { name: "Explore the sky and its stories" }));
+    fireEvent.click(screen.getByRole("link", { name: "All tools" }));
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
-    expect(router.state.location.pathname).toBe("/explore");
+    expect(router.state.location.pathname).toBe("/tools");
     expect(router.state.historyAction).toBe("POP"); // nothing was pushed
     expect(tick).not.toHaveBeenCalled();
   });
@@ -63,9 +63,9 @@ describe("the tab bar", () => {
       addListener() {},
       removeListener() {},
     }));
-    renderAt("/explore");
+    renderAt("/tools");
     const scrollTo = scrolled(900);
-    fireEvent.click(screen.getByRole("link", { name: "Explore the sky and its stories" }));
+    fireEvent.click(screen.getByRole("link", { name: "All tools" }));
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
     vi.unstubAllGlobals();
   });
@@ -74,8 +74,8 @@ describe("the tab bar", () => {
     const tick = vi.spyOn(haptics, "selection").mockImplementation(() => undefined);
     const { router } = renderAt("/");
     const scrollTo = scrolled(400);
-    fireEvent.click(screen.getByRole("link", { name: "Explore the sky and its stories" }));
-    expect(router.state.location.pathname).toBe("/explore");
+    fireEvent.click(screen.getByRole("link", { name: "All tools" }));
+    expect(router.state.location.pathname).toBe("/tools");
     expect(tick).toHaveBeenCalledTimes(1);
     expect(scrollTo).not.toHaveBeenCalled();
   });

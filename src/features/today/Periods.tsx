@@ -6,9 +6,13 @@ import { Section } from "../../components/ui/Page";
 import { GRAHA_DEV, GRAHA_ENGLISH, GRAHA_NAMES } from "../../data/tables/names";
 import { CHOGHADIYA_CITATION, HORA_CITATION } from "../../engine/muhurta";
 import type { Choghadiya, Citation, Hora, MuhurtaQuality } from "../../engine/types";
+import { type Key, useT } from "../../i18n";
+import { almClock } from "../../i18n/almanac";
+import { chogL, grahaL } from "../../i18n/names";
 import type { ZoneClock } from "./zone";
 
 export const QUALITY_TEXT: Record<MuhurtaQuality, string> = { good: "good", neutral: "neutral", bad: "bad" };
+const QUALITY_KEY: Record<MuhurtaQuality, Key> = { good: "per.q.good", neutral: "per.q.neutral", bad: "per.q.bad" };
 const QUALITY_CHIP: Record<MuhurtaQuality, string> = { good: "v-chip--good", neutral: "", bad: "v-chip--care" };
 
 export function QualityMark({ q }: { q: MuhurtaQuality }) {
@@ -22,8 +26,8 @@ export function QualityMark({ q }: { q: MuhurtaQuality }) {
 }
 
 /** The same span in two parts, so a row can keep the clock times on one line. */
-function spanParts(clock: ZoneClock, a: number, b: number, dayMs: number): { range: string; next: boolean } {
-  return { range: `${clock.hm12(a)} to ${clock.hm12(b)}`, next: clock.dayNumber(b - 1) - clock.dayNumber(dayMs) > 0 };
+function spanParts(clock: ZoneClock, b: number, dayMs: number, range: string): { range: string; next: boolean } {
+  return { range, next: clock.dayNumber(b - 1) - clock.dayNumber(dayMs) > 0 };
 }
 
 interface Item {
@@ -36,6 +40,7 @@ interface Item {
 
 /** One half of the day as a fold; the half that holds the present moment opens by itself. */
 function PeriodList({ title, meta, label, items, open }: { title: string; meta: string; label: string; items: Item[]; open: boolean }) {
+  const { t } = useT();
   return (
     <details className="v-fold" open={open || undefined}>
       <summary>
@@ -51,7 +56,7 @@ function PeriodList({ title, meta, label, items, open }: { title: string; meta: 
               <span className="alm-periods__body">
                 <span className="alm-periods__t">
                   {it.title}
-                  {it.now ? <span className="v-chip v-chip--gold">now</span> : null}
+                  {it.now ? <span className="v-chip v-chip--gold">{t("per.now")}</span> : null}
                 </span>{" "}
                 <span className="alm-periods__s">{it.sub}</span>
               </span>
@@ -85,21 +90,34 @@ interface PanelProps {
 }
 
 export function ChoghadiyaPanel({ day, night, clock, dayMs, nowMs }: PanelProps & { day: Choghadiya[]; night: Choghadiya[] }) {
+  const { t: tr, lang } = useT();
+  const ac = almClock(lang, clock);
+  const en = lang === "en";
   const items = (list: Choghadiya[]): Item[] =>
     list.map((c) => {
-      const t = spanParts(clock, c.startMs, c.endMs, dayMs);
+      const t = spanParts(
+        clock,
+        c.endMs,
+        dayMs,
+        en ? `${clock.hm12(c.startMs)} to ${clock.hm12(c.endMs)}` : ac.range([c.startMs, c.endMs]),
+      );
       return {
         key: `${c.half}${c.part}`,
         title: t.range,
-        sub: (
+        sub: en ? (
           <>
             {c.name} <span lang="hi">{c.dev}</span>
             {t.next ? " · next day" : ""}
           </>
+        ) : (
+          <>
+            {chogL(lang, c.name)}
+            {t.next ? tr("per.nextDay") : ""}
+          </>
         ),
         end: (
           <span className={`v-chip ${QUALITY_CHIP[c.quality]}`}>
-            <QualityMark q={c.quality} /> {QUALITY_TEXT[c.quality]}
+            <QualityMark q={c.quality} /> {tr(QUALITY_KEY[c.quality])}
           </span>
         ),
         now: inside(nowMs, c.startMs, c.endMs),
@@ -110,43 +128,50 @@ export function ChoghadiyaPanel({ day, night, clock, dayMs, nowMs }: PanelProps 
     <section className="v-stack" aria-labelledby="chog-h">
       <Section
         id="chog-h"
-        title="Good and bad slots"
+        title={tr("per.chog.h")}
         note={
           <>
-            The day and the night, each cut into eight parts · Choghaḍiyā <InfoDot id="choghadiya" />
+            {tr("per.chog.note")} <InfoDot id="choghadiya" />
           </>
         }
       />
       <div className="v-cols">
-        <PeriodList title="Day" meta="Sunrise to sunset" label="Day choghaḍiyā" items={items(day)} open={!atNight} />
-        <PeriodList title="Night" meta="Sunset to sunrise" label="Night choghaḍiyā" items={items(night)} open={atNight} />
+        <PeriodList title={tr("per.day")} meta={tr("per.day.meta")} label={tr("per.chog.day")} items={items(day)} open={!atNight} />
+        <PeriodList title={tr("per.night")} meta={tr("per.night.meta")} label={tr("per.chog.night")} items={items(night)} open={atNight} />
       </div>
-      <Cite c={CHOGHADIYA_CITATION}>
-        The day opens with the weekday lord's part and the night with the fifth weekday's. Amṛta, Śubha and Lābha are read as good, Cara as
-        neutral, Udvega, Kāla and Roga as bad.
-      </Cite>
+      <Cite c={CHOGHADIYA_CITATION}>{tr("per.chog.cite")}</Cite>
     </section>
   );
 }
 
 export function HoraPanel({ day, night, clock, dayMs, nowMs }: PanelProps & { day: Hora[]; night: Hora[] }) {
+  const { t: tr, lang } = useT();
+  const ac = almClock(lang, clock);
+  const en = lang === "en";
   const items = (list: Hora[]): Item[] =>
     list.map((h) => {
-      const t = spanParts(clock, h.startMs, h.endMs, dayMs);
+      const t = spanParts(
+        clock,
+        h.endMs,
+        dayMs,
+        en ? `${clock.hm12(h.startMs)} to ${clock.hm12(h.endMs)}` : ac.range([h.startMs, h.endMs]),
+      );
       return {
         key: `${h.half}${h.part}`,
-        title: (
+        title: en ? (
           <>
             {GRAHA_ENGLISH[h.lord]}{" "}
             <span className="alm-periods__s">
               {GRAHA_NAMES[h.lord]} <span lang="hi">{GRAHA_DEV[h.lord]}</span>
             </span>
           </>
+        ) : (
+          grahaL(lang, h.lord, GRAHA_ENGLISH[h.lord])
         ),
         sub: (
           <span className="alm-periods__time">
             {t.range}
-            {t.next ? " · next day" : ""}
+            {t.next ? tr("per.nextDay") : ""}
           </span>
         ),
         end: null,
@@ -158,21 +183,24 @@ export function HoraPanel({ day, night, clock, dayMs, nowMs }: PanelProps & { da
     <section className="v-stack" aria-labelledby="hora-h">
       <Section
         id="hora-h"
-        title="Planet hours"
+        title={tr("per.hora.h")}
         note={
           <>
-            Each hour of the day and night belongs to a planet · Horā <InfoDot id="hora" />
+            {tr("per.hora.note")} <InfoDot id="hora" />
           </>
         }
       />
       <div className="v-cols">
-        <PeriodList title="Day" meta="Sunrise to sunset, twelve parts" label="Day horās" items={items(day)} open={!atNight} />
-        <PeriodList title="Night" meta="Sunset to sunrise, twelve parts" label="Night horās" items={items(night)} open={atNight} />
+        <PeriodList title={tr("per.day")} meta={tr("per.hora.day.meta")} label={tr("per.hora.day")} items={items(day)} open={!atNight} />
+        <PeriodList
+          title={tr("per.night")}
+          meta={tr("per.hora.night.meta")}
+          label={tr("per.hora.night")}
+          items={items(night)}
+          open={atNight}
+        />
       </div>
-      <Cite c={HORA_CITATION}>
-        The first horā after sunrise belongs to the weekday's lord; the rest follow the Chaldean order, Sūrya, Śukra, Budha, Candra, Śani,
-        Guru, Maṅgala, on through the night.
-      </Cite>
+      <Cite c={HORA_CITATION}>{tr("per.hora.cite")}</Cite>
     </section>
   );
 }

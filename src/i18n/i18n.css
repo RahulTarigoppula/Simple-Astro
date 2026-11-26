@@ -1,0 +1,158 @@
+/* The app in Telugu, Hindi and Tamil: fonts, leading and the few layouts that need more room.
+   Everything here is scoped with :lang(), so English is untouched.
+
+   Fonts: Inter, Source Serif 4 and Noto Sans Devanagari are bundled. Telugu and Tamil glyphs are NOT
+   bundled: they come from the device (Android: Noto Sans/Serif Telugu and Tamil; Windows: Nirmala UI;
+   Apple: Kohinoor / Tamil Sangam MN). Latin letters and digits still come from Inter and Source Serif. */
+
+:lang(te) {
+  --font-body:
+    "Inter Variable", "Inter", "Noto Sans Telugu", "Nirmala UI", "Kohinoor Telugu", "Telugu Sangam MN", "Gautami", system-ui, sans-serif;
+  --font-display:
+    "Source Serif 4 Variable", "Source Serif 4", "Noto Serif Telugu", "Noto Sans Telugu", "Nirmala UI", "Kohinoor Telugu",
+    "Telugu Sangam MN", "Gautami", Georgia, serif;
+}
+:lang(ta) {
+  --font-body: "Inter Variable", "Inter", "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", "Latha", system-ui, sans-serif;
+  --font-display:
+    "Source Serif 4 Variable", "Source Serif 4", "Noto Serif Tamil", "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", "Latha", Georgia,
+    serif;
+}
+:lang(hi) {
+  --font-body: "Inter Variable", "Inter", "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  --font-display:
+    "Source Serif 4 Variable", "Source Serif 4", "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Nirmala UI", Georgia, serif;
+}
+/* An English run inside a translated screen goes back to the Latin stacks. */
+:lang(te) :lang(en),
+:lang(ta) :lang(en),
+:lang(hi) :lang(en) {
+  --font-body: "Inter Variable", "Inter", "Noto Sans Devanagari Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Source Serif 4 Variable", "Source Serif 4", "Noto Sans Devanagari Variable", Georgia, serif;
+}
+
+/* These scripts are taller than Latin (marks above and below the line) and must never be tracked,
+   tightened or upper-cased: conjuncts break and vowel signs clip. */
+:is(h1, h2, h3, h4, p, span, a, button, li, dt, dd, label, legend, summary, b, strong, small, option, text, div):is(
+  :lang(te),
+  :lang(ta),
+  :lang(hi)
+) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root:is(:lang(te), :lang(ta), :lang(hi)) body {
+  line-height: 1.65;
+}
+:is(h1, h2, h3, .v-title):is(:lang(te), :lang(ta), :lang(hi)) {
+  line-height: 1.4;
+}
+:is(.v-btn, .v-chip, .v-seg button, .v-link, .v-row__t, .v-row__s, .v-lede, .v-foot, .v-fold summary):is(:lang(te), :lang(ta), :lang(hi)) {
+  line-height: 1.5;
+}
+
+/* ── the language row (welcome screen) and the "in English for now" line ── */
+.lang-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 14px 0 0;
+}
+.lang-row button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgba(var(--tint), 0.06);
+  color: inherit;
+  font: 500 0.9375rem / 1.5 var(--font-body);
+  cursor: pointer;
+}
+.v-night .lang-row button {
+  background: rgba(255, 255, 255, 0.12);
+}
+.lang-row button[aria-pressed="true"] {
+  background: var(--btn-fill);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.lang-row button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lang-note {
+  margin: 4px 0 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.set-lang {
+  display: flex;
+  flex-wrap: wrap;
+}
+.set-lang button {
+  flex: 1 1 40%;
+  min-height: 44px;
+}
+
+/* ── Today: the big word on the sky is a longer word in these scripts, and needs leading ── */
+.sky-hero__word:is(:lang(te), :lang(ta), :lang(hi)):not(.sky-hero__word--name) {
+  font-size: clamp(2rem, 10.5vw, 3rem);
+  line-height: 1.35;
+}
+.sky-hero__score:is(:lang(te), :lang(ta), :lang(hi)) {
+  max-width: 17rem;
+  line-height: 1.45;
+}
+.sky-hero__hello:is(:lang(te), :lang(ta), :lang(hi)),
+.sky-hero__title:is(:lang(te), :lang(ta), :lang(hi)) {
+  line-height: 1.35;
+}
+.sky-hero__title:is(:lang(te), :lang(ta), :lang(hi)),
+.alm-band__title:is(:lang(te), :lang(ta), :lang(hi)),
+.fest-band__title:is(:lang(te), :lang(ta), :lang(hi)) {
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  line-height: 1.4;
+}
+/* am / pm with its plain-words gloss needs the whole row on a phone */
+.bf-row--time:is(:lang(te), :lang(ta), :lang(hi)) {
+  flex-wrap: wrap;
+}
+.bf-row--time:is(:lang(te), :lang(ta), :lang(hi)) > .bf-cell:last-child {
+  flex: 1 1 100%;
+}
+.bf-ampm:is(:lang(te), :lang(ta), :lang(hi)) button {
+  flex: 1 1 0;
+  white-space: normal;
+}
+/* Festivals: month names are wider in these scripts, so the year line names every other month */
+.fest-year:is(:lang(te), :lang(ta), :lang(hi)) g:nth-of-type(even) .fest-year__label {
+  display: none;
+}
+
+/* Longer words: the picture band's buttons may take two rows and wrap inside themselves. */
+:lang(te) .sky-hero .v-actions,
+:lang(hi) .sky-hero .v-actions,
+:lang(ta) .sky-hero .v-actions {
+  flex-wrap: wrap;
+}
+:lang(te) .sky-hero .v-actions .v-btn,
+:lang(hi) .sky-hero .v-actions .v-btn,
+:lang(ta) .sky-hero .v-actions .v-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Five Tamil tab labels on a narrow phone */
+@media (max-width: 359px) {
+  :lang(ta) .v-nav__item > span:last-child {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+}

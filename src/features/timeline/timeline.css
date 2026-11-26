@@ -1,0 +1,652 @@
+/* The life timeline: the life as one ribbon on the band, then the chapter under the finger, the
+   person's own events and what comes next. Tokens only; gradients only on the band. */
+
+/* ── The band ──────────────────────────────────────────────────────────── */
+.tml-band {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.tml-band__eyebrow {
+  margin: 14px 0 0;
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+.tml-band__title {
+  margin: 6px 0 0;
+  font: 500 clamp(1.875rem, 8.4vw, 2.75rem) / 1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+}
+.tml-band__lord {
+  color: var(--sky-sun);
+}
+.tml-band__line {
+  max-width: 36em;
+  margin: 10px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+  text-wrap: pretty;
+}
+.tml-band__wait {
+  height: 150px;
+  margin-top: 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── The ribbon ────────────────────────────────────────────────────────── */
+.tml-rib {
+  width: 100%;
+  max-width: 920px;
+  margin-top: 18px;
+}
+.tml-rib__track {
+  position: relative;
+  height: 106px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tml-rib__track:focus-visible {
+  outline: 2px solid var(--sky-sun);
+  outline-offset: 4px;
+}
+.tml-rib__spans,
+.tml-rib__pins,
+.tml-rib__seasons {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.tml-rib__spans {
+  top: 42px;
+  height: 44px;
+}
+.tml-rib__spans i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-right: 2px solid transparent;
+  border-radius: 7px;
+  background: var(--c) padding-box;
+  color: var(--sky-cloth-deep);
+  font: 650 0.75rem / 1 var(--font-body);
+  font-style: normal;
+  container-type: inline-size;
+  transition:
+    top 0.18s ease,
+    bottom 0.18s ease;
+}
+.tml-rib__spans i[data-on] {
+  top: -6px;
+  bottom: -6px;
+  z-index: 1;
+  border-right-width: 0;
+  box-shadow:
+    0 0 0 2px var(--sky-cloth-deep),
+    0 0 0 4px var(--ink);
+}
+.tml-rib__spans b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.tml-rib__long {
+  display: none;
+}
+@container (min-width: 58px) {
+  .tml-rib__long {
+    display: inline;
+  }
+  .tml-rib__short {
+    display: none;
+  }
+}
+@container (max-width: 19px) {
+  .tml-rib__short {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tml-rib__spans i {
+    animation: tml-in 0.5s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.15s + var(--i) * 0.06s);
+  }
+}
+@keyframes tml-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Saturn's long seasons: hatched, so the pattern and not the colour says what they are */
+.tml-rib__seasons {
+  top: 93px;
+  height: 8px;
+}
+.tml-rib__seasons i,
+.tml-rib__k--season {
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0 2px, rgba(255, 255, 255, 0.22) 2px 5px);
+}
+.tml-rib__seasons i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+/* The person's own events: a pin on its date */
+.tml-rib__pins {
+  top: 20px;
+  height: 22px;
+}
+.tml-rib__pins i,
+.tml-rib__k--pin {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--sky-moon);
+  transform: rotate(45deg);
+}
+.tml-rib__pins i {
+  position: absolute;
+  top: 5px;
+  margin-left: -4.5px;
+}
+/* You are here */
+.tml-rib__now {
+  position: absolute;
+  top: 16px;
+  height: 20px;
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--sky-sun);
+  pointer-events: none;
+}
+.tml-rib__now em {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--sky-sun);
+  color: var(--sky-cloth-deep);
+  font: 700 0.6875rem / 1.3 var(--font-body);
+  font-style: normal;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tml-rib__ages {
+  position: relative;
+  height: 26px;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.82);
+}
+.tml-rib__ages span {
+  position: absolute;
+  top: 0;
+  padding-top: 8px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tml-rib__ages span::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.tml-rib__ages span[data-end="first"] {
+  transform: none;
+}
+.tml-rib__ages span[data-end="first"]::before {
+  left: 0;
+}
+.tml-rib__ages span[data-end="last"] {
+  transform: translateX(-100%);
+}
+.tml-rib__ages span[data-end="last"]::before {
+  left: auto;
+  right: 0;
+}
+.tml-rib__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+}
+.tml-rib__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tml-rib__k {
+  flex: none;
+  display: inline-block;
+}
+.tml-rib__k--season {
+  width: 22px;
+  height: 8px;
+}
+.tml-rib__k--pin {
+  width: 8px;
+  height: 8px;
+}
+
+/* ── Under the band ────────────────────────────────────────────────────── */
+.tml-cols {
+  display: grid;
+  gap: 16px;
+}
+.tml-cols > * {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .tml-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.tml-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  font: 540 1.375rem / 1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.tml-unknown {
+  display: block;
+}
+
+/* The chapter under the finger */
+.tml-ch {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tml-ch__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tml-ch__when {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.tml-ch__skt {
+  color: var(--ink-muted);
+}
+.tml-dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.tml-dl > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--card-edge);
+}
+.tml-dl dt {
+  font: 600 0.8125rem var(--font-body);
+  color: var(--ink-muted);
+}
+.tml-dl dd {
+  margin: 3px 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.tml-ch__note {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.tml-subs,
+.tml-how {
+  border-top: 1px solid var(--card-edge);
+  margin-bottom: -8px;
+}
+.tml-subs > summary,
+.tml-how > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  font: 600 0.9375rem var(--font-body);
+  color: var(--ink);
+}
+.tml-subs > summary::-webkit-details-marker,
+.tml-how > summary::-webkit-details-marker {
+  display: none;
+}
+.tml-subs > summary::after,
+.tml-how > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.2s ease;
+}
+.tml-subs[open] > summary::after,
+.tml-how[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+.tml-subs ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.tml-subs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+}
+.tml-subs li[data-on] {
+  background: rgba(var(--tint), 0.06);
+  font-weight: 600;
+}
+.tml-subs__n {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.tml-subs li {
+  flex-wrap: wrap;
+}
+@media (max-width: 430px) {
+  .tml-subs .tml-subs__w {
+    flex-basis: 100%;
+    margin-top: -8px;
+    padding-left: 38px;
+  }
+}
+.tml-subs__w {
+  flex: none;
+  color: var(--ink-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Your events */
+.tml-evs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tml-lede {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.tml-tally {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.05);
+}
+.tml-tally__n {
+  margin: 0;
+  font: 540 1.25rem / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.tml-tally__s {
+  margin: 6px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.tml-evlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tml-ev {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--card-edge);
+}
+.tml-ev p {
+  margin: 0;
+}
+.tml-ev__h {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tml-ev__title {
+  font-weight: 400;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.tml-ev__where {
+  margin-top: 2px !important;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.tml-ev__why {
+  margin-top: 8px !important;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.tml-ev__acts {
+  display: flex;
+  gap: 20px;
+}
+.tml-ev__acts .v-link,
+.tml-more {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 0.9375rem var(--font-body);
+  cursor: pointer;
+}
+.tml-more {
+  align-self: flex-start;
+}
+.tml-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.06);
+  font-size: 0.9375rem;
+}
+.tml-add {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-edge);
+}
+.tml-add[hidden] {
+  display: none;
+}
+.tml-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tml-kinds legend {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  font: 600 1rem var(--font-body);
+}
+.tml-kinds button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--card-edge-strong);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ink);
+  font: 550 0.9375rem var(--font-body);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.tml-kinds button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--card);
+}
+.tml-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tml-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font: 600 0.875rem var(--font-body);
+}
+.tml-f > span {
+  color: var(--ink-muted);
+}
+.tml-f--wide {
+  grid-column: 1 / -1;
+}
+.tml-form .v-select,
+.tml-form .v-input {
+  min-height: 48px;
+}
+@media (max-width: 359px) {
+  .tml-form {
+    grid-template-columns: 1fr;
+  }
+}
+.tml-how__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.tml-how__body p,
+.tml-how__body ol {
+  margin: 0;
+}
+.tml-how__body ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.tml-rule {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.tml-rule th,
+.tml-rule td {
+  padding: 8px 8px 8px 0;
+  border-top: 1px solid var(--card-edge);
+  vertical-align: top;
+  font-weight: 400;
+}
+.tml-rule thead th {
+  border-top: 0;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.tml-rule tbody th {
+  font-weight: 600;
+}
+
+/* Looking ahead */
+.tml-ahead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tml-aheadlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tml-aheadlist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--card-edge);
+}
+.tml-aheadlist li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.tml-aheadlist b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tml-aheadlist__s {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.tml-ahead > .v-small {
+  margin: 0;
+}
+.tml-about p {
+  margin: 0;
+  line-height: 1.5;
+}

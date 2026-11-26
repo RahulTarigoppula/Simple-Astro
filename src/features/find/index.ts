@@ -46,7 +46,18 @@ export type FindIcon =
   | "numbers"
   | "add"
   | "person"
-  | "word";
+  | "word"
+  | "ask"
+  | "timeline"
+  | "dosha"
+  | "occasion"
+  | "names"
+  | "compare"
+  | "return"
+  | "clock"
+  | "transfer"
+  | "bell"
+  | "more";
 
 export interface FindItem {
   /** Unique in the index: "screen:forecast-week", "sky:graha-SA". */
@@ -87,13 +98,16 @@ export interface FindHitGroup {
 
 // ─── text ───────────────────────────────────────────────────────────────────
 
-/** Lower case, no accents or dots, punctuation to spaces: "Sāḍe Sātī" → "sade sati". */
+/**
+ * Lower case, no accents or dots, punctuation to spaces: "Sāḍe Sātī" → "sade sati".
+ * Devanagari, Tamil and Telugu letters are kept, so the index can be searched in those scripts too.
+ */
 export function fold(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f\u200c\u200d]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^a-z0-9\u0900-\u097f\u0b80-\u0bff\u0c00-\u0c7f]+/g, " ")
     .trim();
 }
 
@@ -343,6 +357,105 @@ export function buildIndex(ctx: FindContext): FindItem[] {
     a ? `/year/${a}` : "/year",
     "annual, yearly story, year in pictures, new year, birthday year, 12 months, slides",
   );
+  // ── 5.0 ──
+  screen(
+    "tools",
+    "All tools",
+    "Everything Vyomaphala does, on one screen",
+    "more",
+    "/tools",
+    "more, everything, menu, features, all screens, tools",
+  );
+  screen(
+    "occasion",
+    "A date for an occasion",
+    "Wedding, housewarming, naming, a vehicle, an opening, a journey",
+    "occasion",
+    "/occasion",
+    "muhurat, muhurta, muhurtham, shubh muhurat, auspicious date, wedding date, vivah, griha pravesh, housewarming, vehicle, car, bike, vahan, namkaran, naming ceremony, shop opening, business opening, journey, yatra, event date",
+  );
+  screen(
+    "names",
+    "Names for a baby",
+    "Names that begin with the sound of the birth star",
+    "names",
+    a ? `/names/${a}` : "/names",
+    "baby names, naming, namkaran, name letter, first letter, starting letter, naam, boy names, girl names",
+  );
+  screen(
+    "transfer",
+    "Move to another phone",
+    "Send people by code, or everything by file, with no account",
+    "transfer",
+    "/transfer",
+    "transfer, move, new phone, another phone, qr, scan, export, import, send, receive",
+  );
+  screen(
+    "reminders",
+    "Reminders",
+    "A morning line, festivals and planet changes, made on this phone",
+    "bell",
+    "/drawer",
+    "notifications, alerts, widget, daily, morning, remind me, bell",
+  );
+  if (a) {
+    screen(
+      "ask",
+      "Ask the chart",
+      "A plain answer, with the reasons, to what you would ask an astrologer",
+      "ask",
+      `/ask/${a}`,
+      "question, ask, astrologer, career, job change, marriage timing, when will i marry, abroad, foreign, study, prashna, answer, consult",
+    );
+    screen(
+      "timeline",
+      "Life timeline",
+      "Your whole life as chapters, with your own events placed on it",
+      "timeline",
+      `/timeline/${a}`,
+      "dasha, mahadasha, antardasha, vimshottari, life chapters, periods, life events, turning points, bhukti, does my chart fit",
+    );
+    screen(
+      "dosha",
+      "Dosha check",
+      "Manglik, Kaal Sarp, Sade Sati and Pitra dosh: what is really in the chart, told calmly",
+      "dosha",
+      `/dosha/${a}`,
+      "dosh, manglik, mangalik, mangal dosh, kuja dosha, chevvai dosham, kaal sarp, kal sarp, kala sarpa, sade sati, sadesati, shani, elarai sani, pitra dosh, pitru dosha, nadi dosh, bhakoot dosh, rahu ketu",
+    );
+    screen(
+      "shortlist",
+      "Compare matches",
+      "Several prospects side by side, ranked by the traditional match",
+      "compare",
+      `/shortlist/${a}`,
+      "prospects, shortlist, rishta, alliance, proposals, sambandham, side by side, best match, kundli matching report, print match, match pdf, porutham report",
+    );
+    screen(
+      "varsha",
+      "Yearly chart",
+      "The chart of your birthday year (Varṣaphala)",
+      "return",
+      `/varsha/${a}`,
+      "varshaphal, varshphal, solar return, annual chart, birthday chart, muntha, tajika",
+    );
+    screen(
+      "alerts",
+      "What is changing for you",
+      "Saturn, Jupiter and the nodes changing sign, explained for your chart",
+      "bell",
+      `/alerts/${a}`,
+      "transit, gochar, saturn transit, shani peyarchi, guru peyarchi, jupiter transit, rahu ketu transit, retrograde, vakri, eclipse, grahan, what is changing",
+    );
+    screen(
+      "rectify",
+      "Check the birth time",
+      "See how much the chart depends on the time, and test it against your life",
+      "clock",
+      `/rectify/${a}`,
+      "birth time, rectification, wrong time, unknown time, lagna changes, rising sign, time of birth not sure",
+    );
+  }
   if (a) {
     screen(
       "palm",
@@ -680,20 +793,20 @@ export const flatten = (groups: readonly FindHitGroup[]): FindHit[] => groups.fl
 /** The big tiles shown before anything is typed, in order. Ids missing from the index (no person yet) are skipped. */
 export const TILE_IDS: readonly string[] = [
   "screen:home",
+  "screen:ask",
   "screen:chart",
   "screen:forecast",
   "screen:match",
+  "screen:timeline",
+  "screen:dosha",
   "screen:pick",
+  "screen:occasion",
   "screen:festivals",
   "screen:family",
   "screen:journal",
-  "screen:year",
-  "screen:palm",
   "screen:explore",
   "screen:almanac",
-  "screen:people",
-  "screen:settings",
-  "screen:guide",
+  "screen:tools",
 ];
 
 export function tiles(index: readonly FindItem[]): FindItem[] {

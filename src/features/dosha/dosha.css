@@ -1,0 +1,438 @@
+/* Dosha check: a band with the answer and the birth sky (the Rāhu-Ketu line, Mars marked), then one
+   calm card for each of the four, the reasons folded. Built on styles/ui.css; no alarm colours. */
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.ds-hero {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.ds-hero__title {
+  margin: 12px 0 0;
+  font: 600 0.9375rem / 1.3 var(--font-body);
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.82);
+}
+.ds-answer {
+  margin-top: 6px;
+}
+.ds-hero__word {
+  margin: 0;
+  font: 500 clamp(1.75rem, 8vw, 2.5rem) / 1.12 var(--font-display);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+}
+.ds-hero__line {
+  margin: 12px 0 0;
+  max-width: 56ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+  text-wrap: pretty;
+}
+.ds-hero__wait {
+  margin: 24px auto 0;
+}
+
+/* The birth sky */
+.ds-pic {
+  margin: 18px 0 0;
+}
+.ds-pic svg {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.ds-pic text {
+  text-anchor: middle;
+  font: 600 10.5px var(--font-body);
+  fill: rgba(255, 255, 255, 0.78);
+}
+.ds-pic__sign path {
+  fill: rgba(255, 255, 255, 0.07);
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1;
+}
+.ds-pic__sign.is-rising path {
+  fill: rgba(255, 255, 255, 0.2);
+}
+.ds-pic__sign.is-rising text {
+  fill: var(--ink);
+}
+.ds-pic__sign.is-mars path {
+  stroke: var(--sky-sun);
+  stroke-width: 2;
+}
+.ds-pic__sign.is-mars text {
+  fill: var(--sky-sun);
+}
+.ds-pic__half {
+  fill: rgba(255, 255, 255, 0.1);
+}
+.ds-pic__axis {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: ds-draw 900ms var(--ease-out) both;
+}
+.ds-pic__node circle {
+  fill: var(--ink);
+}
+.ds-pic__node text {
+  fill: var(--bg);
+  font-weight: 700;
+}
+.ds-pic__planet {
+  animation: ds-appear 520ms var(--ease-out) both;
+}
+.ds-pic__planet circle {
+  fill: rgba(255, 255, 255, 0.2);
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+}
+.ds-pic__planet text {
+  fill: var(--ink);
+}
+.ds-pic__planet.is-mars circle {
+  fill: var(--sky-sun);
+  stroke: none;
+}
+.ds-pic__planet.is-mars .ds-pic__halo {
+  fill: none;
+  stroke: var(--sky-sun);
+  stroke-width: 1.5;
+}
+.ds-pic__planet.is-mars text {
+  fill: var(--bg);
+  font-weight: 700;
+}
+.ds-pic__key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86);
+}
+.ds-pic__key > span {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ds-pic__sw {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transform: translateY(2px);
+}
+.ds-pic__sw--axis {
+  height: 2px;
+  transform: translateY(-4px);
+  border-radius: 1px;
+  background: var(--ink);
+}
+.ds-pic__sw--mars {
+  border-radius: 50%;
+  background: var(--sky-sun);
+  outline: 1.5px solid var(--sky-sun);
+  outline-offset: 2px;
+  transform: translateY(2px) scale(0.7);
+}
+.ds-pic__sw--rising {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+@keyframes ds-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ds-appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-pic__axis,
+  .ds-pic__planet {
+    animation: none;
+  }
+}
+
+/* ── The four cards ───────────────────────────────────────────────────── */
+.ds-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+.ds-card {
+  --tone: var(--mixed);
+  --tone-soft: var(--mixed-soft);
+  padding-bottom: 8px;
+}
+.ds-card[data-a="no"] {
+  --tone: var(--good);
+  --tone-soft: var(--good-soft);
+}
+.ds-card[data-a="cancelled"] {
+  --tone: var(--calm);
+  --tone-soft: var(--calm-soft);
+}
+.ds-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.ds-card__name {
+  margin: 0;
+  font: 540 1.375rem / 1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.ds-term {
+  display: block;
+  margin-top: 2px;
+  font: 400 0.875rem / 1.4 var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+.ds-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 5px 12px 5px 9px;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font: 650 0.9375rem / 1.3 var(--font-body);
+  white-space: nowrap;
+}
+.ds-word svg {
+  flex: none;
+}
+.ds-line {
+  margin: 12px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.ds-conf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.ds-conf__tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 9px;
+  border-radius: var(--radius-full);
+  background: rgba(var(--tint), 0.07);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ds-note {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.05);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* the fold: a hairline, never a box inside the card */
+.ds-fold {
+  margin-top: 14px;
+  border-top: 1px solid var(--card-edge);
+}
+.ds-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+  font: 600 0.9375rem / 1.3 var(--font-body);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.ds-fold[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+.ds-fold__body {
+  padding: 0 0 14px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.ds-fold__body h4 {
+  margin: 16px 0 6px;
+  font: 650 0.9375rem / 1.3 var(--font-body);
+  color: var(--ink);
+}
+.ds-fold__body h4:first-child {
+  margin-top: 2px;
+}
+.ds-fold__body p {
+  margin: 0 0 8px;
+}
+.ds-why,
+.ds-spans {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ds-why li {
+  position: relative;
+  padding-left: 18px;
+}
+.ds-why li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+.ds-spans b {
+  font-weight: 600;
+}
+.ds-spans [data-now] b {
+  color: var(--accent-2);
+}
+.ds-src {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+/* Saturn's long seasons over ninety years */
+.ds-rib {
+  margin-top: 16px;
+}
+.ds-rib__track {
+  position: relative;
+  height: 14px;
+  margin-top: 22px;
+  border-radius: 7px;
+  background: rgba(var(--tint), 0.08);
+}
+.ds-rib__part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent-2);
+  opacity: 0.5;
+}
+.ds-rib__part[data-p="peak"] {
+  opacity: 1;
+}
+.ds-rib__now {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.ds-rib__now b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 1px;
+  font: 650 0.75rem / 1.2 var(--font-body);
+  color: var(--ink);
+}
+.ds-rib__now[data-edge="start"] b {
+  left: 0;
+  transform: none;
+}
+.ds-rib__now[data-edge="end"] b {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.ds-rib__axis {
+  position: relative;
+  height: 20px;
+  margin-top: 8px;
+  font: 500 0.75rem / 1.3 var(--font-body);
+  color: var(--ink-muted);
+}
+.ds-rib__axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ds-rib__axis [data-edge="start"] {
+  left: 0 !important;
+  transform: none;
+}
+.ds-rib__axis [data-edge="end"] {
+  left: auto !important;
+  right: 0;
+  transform: none;
+}
+.ds-rib__ends {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid var(--card-edge);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+/* ── Matching, and the last word ──────────────────────────────────────── */
+.ds-match {
+  margin-top: 16px;
+}
+.ds-none {
+  margin-top: 16px;
+}
+.ds-none p {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ink);
+}

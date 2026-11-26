@@ -3,6 +3,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Sheet } from "../../components/ui/Sheet";
+import { useT } from "../../i18n";
 
 const load = () => import("./FindSheet");
 const FindSheet = lazy(load);
@@ -43,6 +44,7 @@ export interface FindButtonProps {
 
 export function FindButton({ className, shortcuts = true }: FindButtonProps) {
   const [open, setOpen] = useState(false);
+  const { t } = useT();
   // The sheet is not built until it is first asked for.
   const [used, setUsed] = useState(false);
   if (open && !used) setUsed(true);
@@ -69,9 +71,9 @@ export function FindButton({ className, shortcuts = true }: FindButtonProps) {
       <button
         type="button"
         className={`v-iconbtn${className ? ` ${className}` : ""}`}
-        aria-label="Find anything"
+        aria-label={t("find.button")}
         aria-haspopup="dialog"
-        title="Find anything"
+        title={t("find.button")}
         onPointerEnter={warm}
         onFocus={warm}
         onClick={() => setOpen(true)}
@@ -81,11 +83,11 @@ export function FindButton({ className, shortcuts = true }: FindButtonProps) {
       {used
         ? // On the page itself, not inside the dark picture band, so the sheet follows the light or dark theme.
           createPortal(
-            <Sheet open={open} onClose={close} label="Find anything">
+            <Sheet open={open} onClose={close} label={t("find.button")}>
               <Suspense
                 fallback={
                   <p role="status" className="v-muted" style={{ margin: 0, padding: "20px var(--page-pad, 20px)", minHeight: 320 }}>
-                    Opening…
+                    {t("c.opening")}
                   </p>
                 }
               >

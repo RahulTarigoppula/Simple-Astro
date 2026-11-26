@@ -13,7 +13,7 @@ function luminance(css: string): number {
 }
 
 test("the light theme is chosen in Settings, paints a light page and passes axe", async ({ page }) => {
-  test.setTimeout(240_000); // every main screen is scanned by axe; slow runners need the room
+  test.setTimeout(480_000); // every main screen is scanned by axe; slow runners need the room
   const id = await sealReferenceLeaf(page);
 
   // Settings → Theme → Light, through the real control.
@@ -56,6 +56,17 @@ test("the light theme is chosen in Settings, paints a light page and passes axe"
     "#/festivals",
     "#/family",
     `#/journal/${id}`,
+    "#/tools",
+    `#/ask/${id}`,
+    `#/timeline/${id}`,
+    `#/dosha/${id}`,
+    "#/occasion",
+    `#/names/${id}`,
+    `#/shortlist/${id}`,
+    `#/varsha/${id}`,
+    `#/alerts/${id}`,
+    `#/rectify/${id}`,
+    "#/transfer",
     `#/year/${id}`,
     `#/report/${id}`,
     "#/explore/graha/MO",

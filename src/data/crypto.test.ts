@@ -23,7 +23,17 @@ import {
   unseal,
 } from "./crypto";
 import { db, SCHEMA_VERSION, TABLE_NAMES } from "./db";
-import { castPatri, putPlaceCache, saveJournalEntry, saveMilan, savePalmCapture, saveReading, saveSettings, upsertProfile } from "./repo";
+import {
+  castPatri,
+  putPlaceCache,
+  saveJournalEntry,
+  saveLifeEvent,
+  saveMilan,
+  savePalmCapture,
+  saveReading,
+  saveSettings,
+  upsertProfile,
+} from "./repo";
 
 const PASS = "haldi and lac, 1987";
 const JOURNAL_NOTE = "a quiet day by the tamarind tree";
@@ -51,6 +61,7 @@ async function seedEverything(): Promise<void> {
     7,
   );
   await saveJournalEntry({ profileId: "p-2", day: "2026-11-17", mood: 1, predictedTone: null, predictedScore: null }, 8);
+  await saveLifeEvent({ id: "e-1", profileId: "p-1", when: "2019-11", kind: "marriage", title: "wedding" }, 9);
 }
 
 /** Every row of every table, with Blobs replaced by {type, bytes} so equality is byte-level. */

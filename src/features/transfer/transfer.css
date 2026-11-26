@@ -1,0 +1,611 @@
+/* Move to another phone: a band with two phones and the live code between them, two big choices,
+   then the steps. Built on styles/ui.css; everything here is prefixed tr-. */
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.tr-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 12px;
+  color: var(--ink);
+}
+.tr-hero__title {
+  margin: 0;
+  font: 500 clamp(1.875rem, 8.4vw, 2.75rem) / 1.08 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.tr-hero__line {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+  text-wrap: pretty;
+}
+.tr-hero__small {
+  margin: 8px 0 0;
+  font: 600 0.875rem / 1.4 var(--font-body);
+  color: rgba(255, 255, 255, 0.82);
+}
+.tr-art {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+}
+.tr-art__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tr-art__cap {
+  white-space: nowrap;
+  font: 550 0.875rem / 1.3 var(--font-body);
+  color: rgba(255, 255, 255, 0.84);
+}
+.tr-art__arrow {
+  flex: none;
+  width: 56px;
+  height: 21px;
+  margin-top: 66px;
+  color: var(--accent-2);
+}
+.tr-phone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 154px;
+  padding: 9px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+.tr-phone__qr {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.tr-phone__blank {
+  width: 62px;
+  height: 62px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.tr-phone__blank--code {
+  background: none;
+  border: 2px dashed rgba(255, 255, 255, 0.5);
+}
+.tr-phone__who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font: 600 0.875rem / 1.25 var(--font-body);
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* the receiving phone: the four corners of a viewfinder */
+.tr-phone--scan::before {
+  content: "";
+  position: absolute;
+  inset: 26px 12px;
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--accent-2), var(--accent-2)) top left / 16px 2px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) top right / 16px 2px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) top right / 2px 16px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) bottom left / 16px 2px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) bottom left / 2px 16px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) bottom right / 16px 2px no-repeat,
+    linear-gradient(var(--accent-2), var(--accent-2)) bottom right / 2px 16px no-repeat;
+  pointer-events: none;
+}
+@media (min-width: 720px) {
+  .tr-hero {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  .tr-hero__line {
+    font-size: 1.1875rem;
+  }
+}
+
+/* ── The page ─────────────────────────────────────────────────────────── */
+.tr .v-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tr-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tr-h {
+  margin: 0;
+  padding: 0;
+  font: 540 1.3125rem / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.tr-p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* two big choices */
+.tr-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tr-choice > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 132px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.tr-choice > button:active {
+  transform: scale(0.98);
+}
+.tr-choice > button svg {
+  margin-bottom: 6px;
+}
+.tr-choice__t {
+  font: 650 1.0625rem / 1.25 var(--font-body);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.tr-choice__s {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.tr-choice > button[aria-checked="true"] {
+  background: var(--btn-fill);
+  color: var(--accent-ink);
+}
+.tr-choice > button[aria-checked="true"] .tr-choice__t,
+.tr-choice > button[aria-checked="true"] .tr-choice__s {
+  color: var(--accent-ink);
+}
+.tr-choice > button:focus-visible {
+  outline: 3px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+/* who is going */
+.tr-who {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tr-who__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tr-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgba(var(--tint), 0.07);
+  color: var(--ink);
+  font: 550 1rem var(--font-body);
+  cursor: pointer;
+}
+.tr-pick__n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-pick__tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--card-edge-strong);
+}
+.tr-pick[aria-checked="true"] {
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-weight: 650;
+}
+.tr-pick[aria-checked="true"] .tr-pick__tick {
+  position: relative;
+  background: var(--btn-fill);
+  box-shadow: none;
+}
+.tr-pick[aria-checked="true"] .tr-pick__tick::after {
+  content: "";
+  position: absolute;
+  left: 5.5px;
+  top: 6px;
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--accent-ink);
+  border-bottom: 2px solid var(--accent-ink);
+  transform: rotate(-45deg);
+}
+
+/* the code */
+.tr-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+/* always a light card with a dark code, in the dark theme too: cameras read dark on light */
+.tr-code__card {
+  width: min(100%, 340px);
+  padding: 6px;
+  border-radius: 18px;
+  background: white;
+  color: black;
+}
+.tr-code__qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tr-code__tap {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tr-code__who {
+  margin: 0;
+  font-size: 1.0625rem;
+  color: var(--ink);
+  text-align: center;
+}
+.tr-code__who span {
+  color: var(--ink-muted);
+}
+.tr-code__nav {
+  display: flex;
+  gap: 10px;
+}
+.tr-code__nav .v-btn {
+  min-height: 44px;
+}
+.tr-steps {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tr-step;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.tr-steps li {
+  position: relative;
+  padding-left: 38px;
+  counter-increment: tr-step;
+}
+.tr-steps li::before {
+  content: counter(tr-step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(var(--tint), 0.08);
+  font: 650 0.875rem var(--font-body);
+  color: var(--ink);
+}
+
+/* the code as text */
+.tr-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.tr-text__btns,
+.tr-get__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tr-text__note {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+.tr-text__note:empty {
+  display: none;
+}
+.tr-raw {
+  margin: 0;
+  font: 0.875rem / 1.5 var(--font-mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: all;
+}
+.tr-private {
+  margin: 0;
+}
+
+/* everything, by file */
+.tr-all {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tr-all .v-card__title,
+.tr-all .v-card__sub {
+  margin: 0;
+}
+
+/* receive */
+.tr-get,
+.tr-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tr-get .v-card__title,
+.tr-review .v-card__title {
+  margin: 0;
+  font: 540 1.3125rem / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.tr-paste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tr-paste .v-field {
+  align-self: stretch;
+}
+.tr-paste__box {
+  padding: 14px 16px;
+  min-height: 92px;
+  font: 0.9375rem / 1.45 var(--font-mono);
+  resize: vertical;
+}
+.tr-get__err {
+  margin: 0;
+  font-size: 1rem;
+}
+.tr-cam {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+.tr-cam video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 62vh;
+  object-fit: cover;
+}
+.tr-cam__frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62%, 240px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 2px var(--accent-2),
+    0 0 0 100vmax rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.tr-cam__hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  font: 550 0.9375rem / 1.35 var(--font-body);
+  text-align: center;
+}
+.tr-cam__msg {
+  padding: 28px 20px 72px;
+  text-align: center;
+}
+.tr-cam__msg h3 {
+  margin: 0 0 8px;
+  font: 540 1.25rem / 1.25 var(--font-display);
+}
+.tr-cam__msg p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.84);
+}
+.tr-cam__close {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  min-height: 44px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+}
+
+/* what was read */
+.tr-review__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-found {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+}
+.tr-found + .tr-found {
+  border-top: 1px solid var(--card-edge);
+}
+.tr-found:first-child {
+  padding-top: 0;
+}
+.tr-found__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tr-found__n {
+  margin: 0;
+  font: 650 1.1875rem / 1.25 var(--font-body);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.tr-born {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.tr-born b {
+  font-weight: 600;
+}
+.tr-born__place {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 1rem;
+}
+.tr-twin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.05);
+}
+.tr-twin__t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.tr-twin__seg {
+  align-self: flex-start;
+}
+.tr-twin__seg > button {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+/* the two forms (same shape as the backup forms in Settings) */
+.tr-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px var(--page-pad) 8px;
+  font-family: var(--font-body);
+}
+.tr-sheet h2 {
+  margin: 0;
+  font: 540 1.5rem / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.tr-sheet p {
+  margin: 0;
+}
+.tr-file {
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.06);
+  color: var(--ink);
+  font: 500 0.9375rem var(--font-body);
+}
+.tr-file::file-selector-button {
+  min-height: 34px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--btn-fill);
+  color: var(--accent-ink);
+  font: 600 0.875rem var(--font-body);
+  cursor: pointer;
+}
+
+@media (max-width: 350px) {
+  .tr-choice > button {
+    padding: 14px 12px;
+  }
+  .tr-phone {
+    width: 92px;
+    height: 138px;
+  }
+  .tr-art__arrow {
+    width: 40px;
+    margin-top: 58px;
+  }
+}

@@ -6,6 +6,7 @@ import { castPatri } from "../../data/repo";
 import { forecast } from "../../engine/forecast";
 import { safeZone } from "../../engine/time";
 import type { EnginePreset, Profile } from "../../engine/types";
+import { type Key, useT } from "../../i18n";
 import { MOODS, moodWord, noonMs, skyUpper, skyWord } from "./logic";
 
 const MOUTH: Record<JournalMood, string> = {
@@ -49,9 +50,11 @@ export function MoodPicker({
   busy?: boolean;
   onPick: (mood: JournalMood) => void;
 }) {
+  // The four words in the reader's language (English: exactly the words of MOODS).
+  const { t } = useT();
   return (
     <div className="jr-pick" role="group" aria-label={label}>
-      {MOODS.map(({ mood, word }) => (
+      {MOODS.map(({ mood }) => (
         <button
           key={mood}
           type="button"
@@ -62,7 +65,7 @@ export function MoodPicker({
           onClick={() => onPick(mood)}
         >
           <Face mood={mood} />
-          <span>{word}</span>
+          <span>{t(`mood.${mood}` as Key)}</span>
         </button>
       ))}
     </div>

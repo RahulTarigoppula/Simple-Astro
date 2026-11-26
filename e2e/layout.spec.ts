@@ -3,7 +3,7 @@ import { sealReferenceLeaf } from "./helpers";
 
 // Nothing may widen a screen sideways: only the deliberate scrollers (ribbon, pagers, matrices) scroll.
 test("no screen overflows horizontally", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const id = await sealReferenceLeaf(page);
   const routes = [
     "#/",
@@ -24,6 +24,17 @@ test("no screen overflows horizontally", async ({ page }) => {
     "#/festivals",
     "#/family",
     `#/journal/${id}`,
+    "#/tools",
+    `#/ask/${id}`,
+    `#/timeline/${id}`,
+    `#/dosha/${id}`,
+    "#/occasion",
+    `#/names/${id}`,
+    `#/shortlist/${id}`,
+    `#/varsha/${id}`,
+    `#/alerts/${id}`,
+    `#/rectify/${id}`,
+    "#/transfer",
     `#/year/${id}`,
     `#/report/${id}`,
     "#/explore/graha/SA",

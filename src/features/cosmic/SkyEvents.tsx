@@ -10,6 +10,8 @@ import type { SkyEvent } from "../../engine/events";
 import type { EnginePreset } from "../../engine/types";
 import "./cosmic.css";
 import { formatClock12, safeZone } from "../../engine/time";
+import { fmtDate, hmIn, type Key, type Lang, relDays, timeWords, translate, useT } from "../../i18n";
+import { grahaL, rashiL } from "../../i18n/names";
 import { useCompute } from "../../platform/compute";
 
 const HOUR = 3_600_000;
@@ -26,83 +28,86 @@ export function clock12(ms: number, zone: string): string {
   return formatClock12(get("hour"), get("minute"));
 }
 
-function when(ms: number, zone: string, nowMs: number): { day: string; time: string; rel: string } {
-  const d = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: safeZone(zone) }).format(ms);
-  const time = clock12(ms, zone);
+function when(ms: number, zone: string, nowMs: number, lang: Lang): { day: string; time: string; rel: string } {
+  const d = fmtDate(lang, ms, zone, { weekday: "short", day: "numeric", month: "short" });
+  const time = lang === "en" ? clock12(ms, zone) : timeWords(lang, ...hmIn(ms, zone));
   const days = Math.round((ms - nowMs) / (24 * HOUR));
-  const rel = days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-  return { day: d, time, rel };
+  return { day: d, time, rel: relDays(lang, days) };
 }
 
-function describe(e: SkyEvent): { icon: React.ReactNode; title: string; note: string; tone: string; explain?: string } {
-  const sign = e.sign !== undefined ? RASHI_LORE[e.sign] : undefined;
-  const g = e.graha ? GRAHA_LORE.find((x) => x.id === e.graha) : undefined;
+function describe(e: SkyEvent, lang: Lang): { icon: React.ReactNode; title: string; note: string; tone: string; explain?: string } {
+  const t = (key: Key, vars?: Record<string, string | number>) => translate(lang, key, vars);
+  const lore = e.sign !== undefined ? RASHI_LORE[e.sign] : undefined;
+  // In another language the sign and the planets go by their names in that language.
+  const sign = lore ? { ...lore, name: rashiL(lang, e.sign ?? 0, lore.name) } : undefined;
+  const found = e.graha ? GRAHA_LORE.find((x) => x.id === e.graha) : undefined;
+  const g = found ? { name: grahaL(lang, found.id, found.name), english: grahaL(lang, found.id, found.english) } : undefined;
+  const rulerLore = GRAHA_LORE.find((x) => x.id === sign?.ruler);
+  const ruler = rulerLore ? grahaL(lang, rulerLore.id, rulerLore.english) : undefined;
+  const kind =
+    lang === "en" || !/^(total|partial|penumbral|annular|hybrid)$/.test(e.eclipse ?? "") ? cap(e.eclipse) : t(`ecl.${e.eclipse}` as Key);
   switch (e.kind) {
     case "full":
       return {
         icon: <span className="ev-moon ev-moon--full" />,
-        title: "Full Moon · Pūrṇimā",
-        note: "The Moon is opposite the Sun. A festival day in many traditions.",
+        title: t("ev.full.t"),
+        note: t("ev.full.n"),
         tone: "moon",
         explain: "tithi",
       };
     case "new":
       return {
         icon: <span className="ev-moon ev-moon--new" />,
-        title: "New Moon · Amāvasyā",
-        note: "The Moon is beside the Sun and unseen; a day for honouring ancestors.",
+        title: t("ev.new.t"),
+        note: t("ev.new.n"),
         tone: "moon",
         explain: "tithi",
       };
     case "ekadashi":
       return {
         icon: <span className="ev-moon ev-moon--half" />,
-        title: `${e.shukla ? "Śukla" : "Kṛṣṇa"} Ekādaśī begins`,
-        note: "The 11th lunar day, kept as a fasting day by many Vaiṣṇavas.",
+        title: t(e.shukla ? "ev.ek.shukla" : "ev.ek.krishna"),
+        note: t("ev.ek.n"),
         tone: "moon",
         explain: "tithi",
       };
     case "lunar-eclipse":
       return {
         icon: <GrahaGlyph id="RA" size={34} />,
-        title: `${cap(e.eclipse)} lunar eclipse`,
-        note: e.visibleHere
-          ? "Visible from here (weather permitting). In myth, Rāhu swallows the Moon."
-          : "Not visible from this place. The Moon is below the horizon.",
+        title: t("ev.lunar.t", { kind }),
+        note: e.visibleHere ? t("ev.lunar.seen") : t("ev.lunar.unseen"),
         tone: e.visibleHere ? "eclipse" : "muted",
         explain: "rahu-ketu",
       };
     case "solar-eclipse":
       return {
         icon: <GrahaGlyph id="RA" size={34} />,
-        title: `${cap(e.eclipse)} solar eclipse`,
-        note: e.visibleHere
-          ? "Visible from here. Never look at the Sun without eclipse glasses."
-          : "Not visible from this place; seen elsewhere on Earth.",
+        title: t("ev.solar.t", { kind }),
+        note: e.visibleHere ? t("ev.solar.seen") : t("ev.solar.unseen"),
         tone: e.visibleHere ? "eclipse" : "muted",
         explain: "rahu-ketu",
       };
     case "sankranti":
       return {
         icon: <GrahaGlyph id="SU" size={34} />,
-        title: `${sign?.name ?? ""} Saṅkrānti`,
-        note: `The Sun enters ${sign?.name} (${sign?.western}) in the sidereal zodiac.`,
+        title: t("ev.sank.t", { sign: sign?.name ?? "" }),
+        note: t("ev.sank.n", { sign: `${sign?.name}`, western: `${sign?.western}` }),
         tone: "gold",
         explain: "sidereal",
       };
     case "ingress":
       return {
         icon: e.graha ? <GrahaGlyph id={e.graha} size={34} /> : null,
-        title: `${g?.english} enters ${sign?.name}`,
-        note: `${g?.name} moves into ${sign?.name} (${sign?.western}), ruled by ${GRAHA_LORE.find((x) => x.id === sign?.ruler)?.english}.`,
+        title: t("ev.ingress.t", { planet: `${g?.english}`, sign: `${sign?.name}` }),
+        note: t("ev.ingress.n", { graha: `${g?.name}`, sign: `${sign?.name}`, western: `${sign?.western}`, ruler: `${ruler}` }),
         tone: "violet",
         explain: "gochar",
       };
     case "station":
       return {
         icon: e.graha ? <GrahaGlyph id={e.graha} size={34} /> : null,
-        title: `${g?.english} turns ${e.retro ? "retrograde" : "direct"}`,
-        note: e.retro ? `${g?.name} appears to stop and drift backwards for a while.` : `${g?.name} stops and resumes its forward motion.`,
+        title: t(e.retro ? "ev.station.retro" : "ev.station.direct", { planet: `${g?.english}` }),
+        note: t(e.retro ? "ev.station.retro.n" : "ev.station.direct.n", { graha: `${g?.name}` }),
         tone: "violet",
         explain: "retrograde",
       };
@@ -129,6 +134,7 @@ function useSkyEvents(hourKey: number, days: number, lat: number, lon: number, p
 export function SkyEvents({ nowMs, place, zone, preset, days = 45, limit = 8 }: Props) {
   const hourKey = Math.floor(nowMs / HOUR);
   const { lat, lon } = place;
+  const { t, lang } = useT();
   const events = useSkyEvents(hourKey, days, lat, lon, preset);
   const shown = useMemo(() => (events ?? []).filter((e) => e.ms >= nowMs).slice(0, limit), [events, nowMs, limit]);
 
@@ -137,23 +143,21 @@ export function SkyEvents({ nowMs, place, zone, preset, days = 45, limit = 8 }: 
       <header className="sky-events__head">
         <div>
           <h2 id="sky-events-h" className="v-card__title">
-            Coming up in the sky
+            {t("ev.h")}
           </h2>
-          <p className="v-card__sub">
-            Next {days} days at {place.name.split(",")[0]}
-          </p>
+          <p className="v-card__sub">{t("ev.sub", { n: days, town: place.name.split(",")[0] ?? "" })}</p>
         </div>
         <Link to="/festivals" className="v-link">
-          Festivals <ChevronRight size={16} />
+          {t("ev.festivals")} <ChevronRight size={16} />
         </Link>
       </header>
       {shown.length === 0 ? (
-        <p className="v-muted">{events === null ? "Looking ahead…" : "Nothing could be reckoned for this place."}</p>
+        <p className="v-muted">{events === null ? t("ev.looking") : t("ev.none")}</p>
       ) : (
         <ol className="ev-list">
           {shown.map((e) => {
-            const d = describe(e);
-            const w = when(e.ms, zone, nowMs);
+            const d = describe(e, lang);
+            const w = when(e.ms, zone, nowMs, lang);
             return (
               <li key={`${e.kind}-${e.ms}-${e.graha ?? ""}`} className={`ev ev--${d.tone}`}>
                 <span className="ev__icon" aria-hidden="true">

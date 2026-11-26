@@ -22,6 +22,8 @@ import { toast } from "../../state/ui";
 import { HereSheet } from "../here/HereSheet";
 import { journeyAtStart, setJourneyAtStart } from "../journey/Journey";
 import { zoneClock } from "../today/zone";
+import { LanguageSection } from "./LanguageSection";
+import { RemindersSection } from "./RemindersSection";
 import "./drawer.css";
 
 const HEAVY_SCREENS = import.meta.glob(["../hast/*Screen.tsx", "../sky/*Screen.tsx"]);
@@ -330,6 +332,7 @@ export default function DrawerScreen() {
 
   return (
     <Page label="Settings" title="Settings" lede="The defaults are right for almost everyone." back noPerson className="set">
+      <LanguageSection />
       <Section title="Look" id="set-look" />
       <ul className="v-list" aria-labelledby="set-look">
         <li>
@@ -388,6 +391,8 @@ export default function DrawerScreen() {
           <Row to="/journey" title="Play the intro now" />
         </li>
       </ul>
+
+      <RemindersSection />
 
       <Section title="Your data" id="set-data" />
       <section className="v-card set-backup" aria-label="Backup">

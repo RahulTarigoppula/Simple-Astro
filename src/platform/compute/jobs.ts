@@ -2,14 +2,20 @@
 // (both must survive a structured clone), and nothing here touches React, storage or the page.
 // A job that "cannot be read" answers with its calm empty value (null or []) where the screen has
 // words for that; the others throw and the caller decides.
+import { type AlertsRead, alertsRead } from "../../engine/alerts";
+import { type AskSky, askSky } from "../../engine/ask";
+import { type DoshaReport, doshaCheck } from "../../engine/dosha";
 import { type SkyEvent, skyEvents } from "../../engine/events";
 import { type Festival, type FestivalKind, festivalsBetween, nextFestival } from "../../engine/festivals";
 import { periodBounds } from "../../engine/forecast";
 import { type SadeSatiResult, sadeSati } from "../../engine/gochar";
+import { type OccasionSky, occasionSkies } from "../../engine/occasion";
 import { type PersonalReading, personalReading } from "../../engine/personal";
 import { type ActivityId, type DaySky, daySkies, type PickDay, personOf, pickDays } from "../../engine/pickday";
+import { type RectifyScan, runScan, type ScanArgs } from "../../engine/rectify";
 import { safeZone } from "../../engine/time";
 import type { EnginePreset, Patri } from "../../engine/types";
+import { type VarshaChart, type VarshaInput, varshaChart } from "../../engine/varsha";
 import { type PersonDay, readDay, type StarDay, starDays } from "../../features/family/family";
 import { type PickTeaser, pickTeaser } from "../../features/pick/teaser";
 import {
@@ -29,6 +35,7 @@ import {
   type YearShape,
   yearWindow,
 } from "../../features/year/year";
+import { type PlanArgs, planReminders, type ReminderPlan } from "../notify/plan";
 
 const YEAR_MS = 365.25 * DAY;
 
@@ -199,6 +206,55 @@ export const JOBS = {
   /** The festival calendar between two instants. Throws when it cannot be read. */
   festivalsBetween: (a: { fromMs: number; toMs: number; place: Place; zone: string; preset: EnginePreset }): Festival[] =>
     festivalsBetween(a.fromMs, a.toMs, a.place, a.zone, a.preset),
+
+  /** Two weeks of reminders and the widget's coming week (see platform/notify/plan.ts). */
+  reminderPlan: (a: PlanArgs): ReminderPlan => planReminders(a),
+
+  /** The doṣa check for one chart (Saturn's seasons over a lifetime are the slow part). Null when it could not be read. */
+  doshaCheck: (a: { patri: Patri; nowMs: number; zone: string; timeUnknown: boolean }): DoshaReport | null =>
+    calm(() => doshaCheck(a.patri, { nowMs: a.nowMs, zone: safeZone(a.zone), timeUnknown: a.timeUnknown }), null),
+
+  /** Saturn's long seasons (Sāḍe Sātī) between two instants, as [start, end] pairs, for the life timeline's picture. */
+  saturnSeasons: (a: { patri: Patri; fromMs: number; toMs: number; preset: EnginePreset }): Array<[number, number]> =>
+    calm(
+      () =>
+        sadeSati(a.patri, a.fromMs, a.toMs, a.preset)
+          .spells.filter((s) => s.kind === "sade-sati")
+          .map((s): [number, number] => [s.startMs, s.endMs]),
+      [],
+    ),
+
+  /** A date for an occasion: the sky of each civil day from `fromMs`, with the periods kept free of ceremonies. */
+  occasionSkies: (a: {
+    fromMs: number;
+    days: number;
+    place: { lat: number; lon: number };
+    zone: string;
+    preset: EnginePreset;
+  }): OccasionSky[] => calm(() => occasionSkies(a.fromMs, a.days, a.place, a.zone, a.preset), []),
+
+  /** Ask the chart: Jupiter and Saturn sign by sign over the ten years an answer reads. Null when it could not be read. */
+  askSky: (a: { nowMs: number; preset: EnginePreset }): AskSky | null => calm(() => askSky(a.nowMs, a.preset), null),
+
+  /** The yearly chart (Varṣaphala): the Sun's return for one year of life and the chart cast for it. Null when it could not be read. */
+  varsha: (a: VarshaInput): VarshaChart | null => calm(() => varshaChart(a), null),
+
+  /** Check the birth time: candidate times around the recorded one, as bands, held against the person's events. Null when it could not be read. */
+  rectifyScan: (a: ScanArgs): RectifyScan | null => calm(() => runScan(a), null),
+
+  /** What is changing in the sky for one chart over the days ahead (a year of events). Null when it could not be read. */
+  personalAlerts: (a: {
+    patri: Patri;
+    fromMs: number;
+    days: number;
+    place: { lat: number; lon: number };
+    zone: string;
+    preset: EnginePreset;
+    timeUnknown: boolean;
+  }): AlertsRead | null =>
+    calm(() => alertsRead(a.patri, a.fromMs, a.days, a.place, safeZone(a.zone), a.preset, { timeUnknown: a.timeUnknown }), null),
+
+  // ── new jobs go directly above this line (one exact-string Edit; imports at the top) ──
 } as const;
 
 export type JobName = keyof typeof JOBS;

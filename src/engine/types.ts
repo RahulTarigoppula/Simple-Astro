@@ -309,7 +309,9 @@ export interface Settings {
   chartScript: "devanagari" | "latin";
   chartStyle: "north" | "south";
   devanagariDigits: boolean;
-  language: "en" | "hi" | "ta" | "te"; // hi/ta/te are Someday; the shape exists from day 1
+  language: "en" | "hi" | "ta" | "te";
+  /** Reminders raised by the phone itself (Android app only); nothing is sent anywhere. */
+  notify: NotifySettings;
   sound: boolean;
   haptics: boolean;
   calmDesk: boolean;
@@ -318,6 +320,17 @@ export interface Settings {
   handFraming: "dominant" | "classical"; // both framings are offered for the palm
   bhakootCancellation: boolean; // apply the classical Bhakūṭa cancellation in Milan
   ashtakootaSchool: AshtakootaSchool; // which Aṣṭakūṭa tables Milan uses where schools differ
+}
+
+export interface NotifySettings {
+  /** The day's word, good hours and the pause, each morning. */
+  morning: boolean;
+  /** Local time of the morning reminder, "HH:MM" (24 hour). */
+  time: string;
+  /** The evening before a festival or fast. */
+  festivals: boolean;
+  /** When a slow planet changes sign or turns. */
+  planets: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -329,6 +342,7 @@ export const DEFAULT_SETTINGS: Settings = {
   chartStyle: "north",
   devanagariDigits: false,
   language: "en",
+  notify: { morning: false, time: "07:00", festivals: false, planets: false },
   sound: true,
   haptics: true,
   calmDesk: false,

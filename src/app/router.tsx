@@ -14,7 +14,14 @@ const screen = (path: string) => async () => {
 };
 
 /** The main tabs, fetched and parsed ahead of the first tap on them. */
-const WARM = ["today/TodayScreen", "patri/PatriScreen", "forecast/ForecastScreen", "milan/MilanScreen", "explore/ExploreScreen"];
+const WARM = [
+  "patri/PatriScreen",
+  "ask/AskScreen",
+  "forecast/ForecastScreen",
+  "tools/ToolsScreen",
+  "today/TodayScreen",
+  "milan/MilanScreen",
+];
 
 /** After the first paint, load the main tabs' chunks one at a time whenever the browser is idle. Never in tests. */
 export function warmScreens(): void {
@@ -59,6 +66,9 @@ export const router = createHashRouter([
       { path: "hast/:id/capture", lazy: screen("hast/CaptureScreen"), errorElement: <RouteError /> },
       { path: "milan/:a/:b", lazy: screen("milan/MilanScreen"), errorElement: <RouteError /> },
       { path: "milan", lazy: screen("milan/MilanScreen"), errorElement: <RouteError /> },
+      { path: "shortlist", lazy: screen("shortlist/ShortlistScreen"), errorElement: <RouteError /> },
+      { path: "shortlist/:id", lazy: screen("shortlist/ShortlistScreen"), errorElement: <RouteError /> },
+      { path: "match-report/:a/:b", lazy: screen("shortlist/MatchReportScreen"), errorElement: <RouteError /> },
       { path: "drawer", lazy: screen("drawer/DrawerScreen"), errorElement: <RouteError /> },
       { path: "guide", lazy: screen("guide/GuideScreen"), errorElement: <RouteError /> },
       { path: "about", lazy: screen("about/AboutScreen"), errorElement: <RouteError /> },
@@ -68,14 +78,31 @@ export const router = createHashRouter([
       { path: "journal/:id", lazy: screen("journal/JournalScreen"), errorElement: <RouteError /> },
       { path: "year", lazy: screen("year/YearScreen"), errorElement: <RouteError /> },
       { path: "year/:id", lazy: screen("year/YearScreen"), errorElement: <RouteError /> },
+      { path: "varsha", lazy: screen("varsha/VarshaScreen"), errorElement: <RouteError /> },
+      { path: "varsha/:id", lazy: screen("varsha/VarshaScreen"), errorElement: <RouteError /> },
+      { path: "ask", lazy: screen("ask/AskScreen"), errorElement: <RouteError /> },
+      { path: "ask/:id", lazy: screen("ask/AskScreen"), errorElement: <RouteError /> },
       { path: "forecast", lazy: screen("forecast/ForecastScreen"), errorElement: <RouteError /> },
       { path: "forecast/:id", lazy: screen("forecast/ForecastScreen"), errorElement: <RouteError /> },
       { path: "pick", lazy: screen("pick/PickScreen"), errorElement: <RouteError /> },
       { path: "pick/:id", lazy: screen("pick/PickScreen"), errorElement: <RouteError /> },
+      { path: "occasion", lazy: screen("occasion/OccasionScreen"), errorElement: <RouteError /> },
+      { path: "dosha", lazy: screen("dosha/DoshaScreen"), errorElement: <RouteError /> },
+      { path: "dosha/:id", lazy: screen("dosha/DoshaScreen"), errorElement: <RouteError /> },
+      { path: "timeline", lazy: screen("timeline/TimelineScreen"), errorElement: <RouteError /> },
+      { path: "timeline/:id", lazy: screen("timeline/TimelineScreen"), errorElement: <RouteError /> },
+      { path: "rectify", lazy: screen("rectify/RectifyScreen"), errorElement: <RouteError /> },
+      { path: "rectify/:id", lazy: screen("rectify/RectifyScreen"), errorElement: <RouteError /> },
       { path: "explore", lazy: screen("explore/ExploreScreen"), errorElement: <RouteError /> },
       { path: "explore/:kind", lazy: screen("explore/ExploreScreen"), errorElement: <RouteError /> },
       { path: "explore/:kind/:key", lazy: screen("explore/ExploreScreen"), errorElement: <RouteError /> },
+      { path: "alerts", lazy: screen("alerts/AlertsScreen"), errorElement: <RouteError /> },
+      { path: "alerts/:id", lazy: screen("alerts/AlertsScreen"), errorElement: <RouteError /> },
       { path: "family", lazy: screen("family/FamilyScreen"), errorElement: <RouteError /> },
+      { path: "names", lazy: screen("names/NamesScreen"), errorElement: <RouteError /> },
+      { path: "names/:id", lazy: screen("names/NamesScreen"), errorElement: <RouteError /> },
+      { path: "tools", lazy: screen("tools/ToolsScreen"), errorElement: <RouteError /> },
+      { path: "transfer", lazy: screen("transfer/TransferScreen"), errorElement: <RouteError /> },
       { path: "lost", lazy: screen("chowki/LostScreen") },
       { path: "*", element: <Navigate to="/lost" replace /> },
     ],

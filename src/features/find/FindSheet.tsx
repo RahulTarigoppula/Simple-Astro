@@ -6,10 +6,17 @@ import { useActiveProfile, useProfiles } from "../../app/hooks";
 import { ChevronRight } from "../../components/ui/Page";
 import { Avatar, birthLine } from "../../components/ui/PersonChip";
 import { saveSettings } from "../../data/repo";
+import { type Key, useT } from "../../i18n";
+import { findExamples, localiseIndex } from "../../i18n/find";
 import { useUi } from "../../state/ui";
 import {
+  IconAsk,
+  IconBell,
   IconChart,
   IconCircle,
+  IconClock,
+  IconCompare,
+  IconDosha,
   IconDrawer,
   IconFamily,
   IconFestival,
@@ -18,16 +25,22 @@ import {
   IconJournal,
   IconMilan,
   IconMoon,
+  IconMore,
+  IconNames,
   IconNumbers,
+  IconOccasion,
   IconPalm,
   IconPick,
   IconPlus,
+  IconReturn,
   IconSky,
   IconStory,
+  IconTimeline,
   IconToday,
+  IconTransfer,
 } from "../chowki/icons";
 import { MagnifierIcon } from "./FindButton";
-import { ASK_EXAMPLES, buildIndex, type FindIcon, type FindItem, flatten, search, TRY_INSTEAD, tiles } from "./index";
+import { buildIndex, type FindIcon, type FindItem, flatten, search, tiles } from "./index";
 import "./find.css";
 
 function WordIcon({ size = 22 }: { size?: number }) {
@@ -68,6 +81,17 @@ const ICONS: Record<FindIcon, (p: { size?: number }) => React.ReactNode> = {
   story: IconStory,
   numbers: IconNumbers,
   add: IconPlus,
+  ask: IconAsk,
+  timeline: IconTimeline,
+  dosha: IconDosha,
+  occasion: IconOccasion,
+  names: IconNames,
+  compare: IconCompare,
+  return: IconReturn,
+  clock: IconClock,
+  transfer: IconTransfer,
+  bell: IconBell,
+  more: IconMore,
   person: IconCircle,
   word: WordIcon,
 };
@@ -81,6 +105,8 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const loc = useLocation();
   const setExplain = useUi((s) => s.setExplain);
+  const { t, lang } = useT();
+  const examples = findExamples(lang);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,8 +120,12 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
   const shownId = shown?.id ?? null;
 
   const index = useMemo(
-    () => buildIndex({ activeId: shownId, people: (profiles ?? []).map((p) => ({ id: p.id, name: p.name, sub: birthLine(p) })) }),
-    [profiles, shownId],
+    () =>
+      localiseIndex(
+        buildIndex({ activeId: shownId, people: (profiles ?? []).map((p) => ({ id: p.id, name: p.name, sub: birthLine(p, lang) })) }),
+        lang,
+      ),
+    [profiles, shownId, lang],
   );
   const q = query.trim();
   const groups = useMemo(() => search(index, q), [index, q]);
@@ -162,7 +192,7 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
             role="combobox"
             inputMode="search"
             enterKeyHint="go"
-            aria-label="Find anything"
+            aria-label={t("find.button")}
             aria-autocomplete="list"
             aria-expanded={flat.length > 0}
             aria-controls={flat.length ? listId : undefined}
@@ -171,7 +201,7 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="Search the app"
+            placeholder={t("find.placeholder")}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -180,7 +210,7 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
             onKeyDown={onKeyDown}
           />
           {query ? (
-            <button type="button" className="find__clear" aria-label="Clear the search" onClick={() => ask("")}>
+            <button type="button" className="find__clear" aria-label={t("find.clear")} onClick={() => ask("")}>
               <svg
                 width="18"
                 height="18"
@@ -197,17 +227,17 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
           ) : null}
         </div>
         <button type="button" className="find__close" onClick={onClose}>
-          Close
+          {t("c.close")}
         </button>
       </div>
 
       <p className="find-sr" role="status">
-        {q ? (flat.length ? `${flat.length} ${flat.length === 1 ? "result" : "results"}` : `No results for ${q}`) : ""}
+        {q ? (flat.length ? t("find.count", { n: flat.length }) : t("find.noResults", { q })) : ""}
       </p>
 
       {!q ? (
         <>
-          <nav aria-label="Main screens">
+          <nav aria-label={t("find.main")}>
             <ul className="find-tiles">
               {tiles(index).map((t) => {
                 const Icon = ICONS[t.icon];
@@ -222,9 +252,9 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
               })}
             </ul>
           </nav>
-          <h2 className="find__h">Or ask in your own words</h2>
+          <h2 className="find__h">{t("find.orAsk")}</h2>
           <ul className="find-asks">
-            {ASK_EXAMPLES.map((x) => (
+            {examples.ask.map((x) => (
               <li key={x}>
                 <button type="button" className="find-ask" onClick={() => ask(x)}>
                   {x}
@@ -232,15 +262,15 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
               </li>
             ))}
           </ul>
-          <p className="find__note">Nothing you type here is kept or sent anywhere.</p>
+          <p className="find__note">{t("find.private")}</p>
         </>
       ) : flat.length ? (
         <>
-          <div className="find-results" role="listbox" id={listId} aria-label="Results">
+          <div className="find-results" role="listbox" id={listId} aria-label={t("find.results")}>
             {groups.map((g) => (
               <div key={g.group} role="group" aria-labelledby={`${uid}-g-${g.group}`} className="find-group">
                 <div className="find__h" id={`${uid}-g-${g.group}`}>
-                  {g.label}
+                  {t(`find.g.${g.group}` as Key)}
                 </div>
                 {g.hits.map(({ item }) => {
                   const i = n++;
@@ -273,14 +303,14 @@ export default function FindSheet({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </div>
-          <p className="find__note find__keys">Up and down arrows move, Enter opens, Esc closes.</p>
+          <p className="find__note find__keys">{t("find.keys")}</p>
         </>
       ) : (
         <div className="find-none">
-          <p className="find-none__t">Nothing found for “{q}”.</p>
-          <p className="find-none__p">Try a shorter word, or one of these:</p>
+          <p className="find-none__t">{t("find.none", { q })}</p>
+          <p className="find-none__p">{t("find.tryShort")}</p>
           <ul className="find-asks">
-            {TRY_INSTEAD.map((x) => (
+            {examples.tryInstead.map((x) => (
               <li key={x}>
                 <button type="button" className="find-ask" onClick={() => ask(x)}>
                   {x}

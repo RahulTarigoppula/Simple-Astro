@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget: ivory and ink by day. The night values are in values-night/widget.xml. -->
+<resources>
+    <color name="widget_bg">#F5F2EA</color>
+    <color name="widget_edge">#1F261E0E</color>
+    <color name="widget_ink">#1C1A16</color>
+    <color name="widget_muted">#5F594E</color>
+    <color name="widget_accent">#9A3F0D</color>
+    <color name="widget_good">#1B6E37</color>
+    <color name="widget_pause">#B3261E</color>
+    <color name="widget_idle">#9A9488</color>
+    <color name="notify_icon">#B04A12</color>
+
+    <dimen name="widget_radius">22dp</dimen>
+    <dimen name="widget_pad">14dp</dimen>
+
+    <string name="widget_label">Your day</string>
+    <string name="widget_description">The day\'s word, its support out of 100 and the next good hour.</string>
+    <string name="widget_setup">Open Vyomaphala to set up</string>
+    <string name="widget_stale">Open Vyomaphala for today</string>
+    <string name="widget_score">%1$d of 100</string>
+    <string name="widget_open">Open Vyomaphala</string>
+    <string name="widget_summary">%1$s day, %2$d of 100. %3$s.</string>
+    <!-- Shown only in the widget picker's preview. -->
+    <string name="widget_preview_date">Thursday 26 November</string>
+    <string name="widget_preview_word">Strong</string>
+    <string name="widget_preview_score">78 of 100</string>
+    <string name="widget_preview_line">Next good hour 8:14 am</string>
+</resources>

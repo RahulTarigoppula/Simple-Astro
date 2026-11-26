@@ -8,6 +8,7 @@ import { Sheet } from "../../components/ui/Sheet";
 import { loadGazetteer, searchPlaces } from "../../data/places";
 import { saveSettings } from "../../data/repo";
 import type { HerePlace, Place, Profile } from "../../engine/types";
+import { translate, useT } from "../../i18n";
 import { toast } from "../../state/ui";
 import "./here.css";
 
@@ -58,6 +59,7 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
   const [query, setQuery] = useState("");
   const [ready, setReady] = useState<boolean | null>(null);
   const [results, setResults] = useState<Place[]>([]);
+  const { t, lang, rich } = useT();
 
   useEffect(() => {
     let live = true;
@@ -77,8 +79,10 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
 
   const save = (currentPlace: HerePlace | null) => {
     saveSettings({ currentPlace })
-      .then(() => toast(currentPlace ? `Times are now for ${townOf(currentPlace.name)}.` : "Times are back to the birthplace."))
-      .catch((e: unknown) => toast(`Could not save the place: ${e instanceof Error ? e.message : String(e)}`, "danger"));
+      .then(() =>
+        toast(currentPlace ? translate(lang, "here.toast.now", { town: townOf(currentPlace.name) }) : translate(lang, "here.toast.back")),
+      )
+      .catch((e: unknown) => toast(translate(lang, "here.toast.fail", { message: e instanceof Error ? e.message : String(e) }), "danger"));
     onClose();
   };
 
@@ -86,15 +90,15 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
   const birthTown = profile ? townOf(profile.birth.place.name) : null;
   return (
     <div className="here-sheet">
-      <h2 className="here-sheet__h">Where are you now?</h2>
-      <p className="here-sheet__p">Today's hours, sunrise and the almanac are worked out for this place. Your birth chart never changes.</p>
+      <h2 className="here-sheet__h">{t("here.q")}</h2>
+      <p className="here-sheet__p">{t("here.p")}</p>
       <p className="here-sheet__now">
-        Now using <strong>{townOf(here.name)}</strong>
-        {here.birthplace && profile ? `, where ${profile.name} was born.` : "."}
+        {rich("here.using", { town: <strong>{townOf(here.name)}</strong> })}
+        {here.birthplace && profile ? t("here.using.born", { name: profile.name }) : "."}
       </p>
 
       <label className="v-label" htmlFor={inputId}>
-        Find your town or city
+        {t("here.find")}
       </label>
       <input
         id={inputId}
@@ -104,13 +108,13 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        placeholder="For example, Hyderabad"
+        placeholder={t("here.placeholder")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       <div aria-live="polite">
         {results.length ? (
-          <ul className="v-list here-results" aria-label="Places found">
+          <ul className="v-list here-results" aria-label={t("here.found")}>
             {results.map((p) => (
               <li key={`${p.geonameId ?? ""}|${p.name}|${p.lat}|${p.lon}`}>
                 <button type="button" className="v-row" onClick={() => save(toHerePlace(p))}>
@@ -124,15 +128,9 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
             ))}
           </ul>
         ) : q.length >= 2 ? (
-          <p className="here-sheet__hint">
-            {ready === false
-              ? "The list of places could not be loaded. Close this and try again."
-              : ready === null
-                ? "Loading the list of places…"
-                : "No town found with that name. Try the nearest bigger town."}
-          </p>
+          <p className="here-sheet__hint">{ready === false ? t("here.failed") : ready === null ? t("here.loading") : t("here.noTown")}</p>
         ) : (
-          <p className="here-sheet__hint">Type two or more letters. The list of towns is inside the app, so nothing is sent anywhere.</p>
+          <p className="here-sheet__hint">{t("here.type")}</p>
         )}
       </div>
 
@@ -142,9 +140,9 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
             <button type="button" className="v-row" onClick={() => save(null)}>
               <span className="v-row__body">
                 <span className="v-row__t">
-                  {profile && birthTown ? `Use ${profile.name}'s birthplace (${birthTown})` : "Use each person's birthplace"}
+                  {profile && birthTown ? t("here.useBirth", { name: profile.name, town: birthTown }) : t("here.useEach")}
                 </span>
-                <span className="v-row__s">Each person's times then follow the place they were born.</span>
+                <span className="v-row__s">{t("here.useEach.s")}</span>
               </span>
               <ChevronRight />
             </button>
@@ -154,7 +152,7 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
 
       <div className="v-actions">
         <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={onClose}>
-          Close
+          {t("c.close")}
         </button>
       </div>
     </div>
@@ -162,8 +160,9 @@ function Finder({ onClose, profile, here }: Omit<HereSheetProps, "open">) {
 }
 
 export function HereSheet({ open, onClose, profile, here }: HereSheetProps) {
+  const { t } = useT();
   return (
-    <Sheet open={open} onClose={onClose} label="Where are you now?">
+    <Sheet open={open} onClose={onClose} label={t("here.q")}>
       <Finder onClose={onClose} profile={profile} here={here} />
     </Sheet>
   );
@@ -173,16 +172,18 @@ export function HereSheet({ open, onClose, profile, here }: HereSheetProps) {
 export function HereLine({ profile, className }: { profile: Profile | null | undefined; className?: string }) {
   const here = useHere(profile);
   const [open, setOpen] = useState(false);
+  const { t, rich } = useT();
   const town = townOf(here.name);
   return (
     <>
       <p className={`here-line${className ? ` ${className}` : ""}`}>
         <span>
-          Times are for <strong>{town}</strong>
-          {here.birthplace && profile ? `, where ${profile.name} was born. Live somewhere else?` : "."}
+          {rich("here.for", { town: <strong>{town}</strong> })}
+          {here.birthplace && profile ? t("here.born", { name: profile.name }) : "."}
         </span>{" "}
         <button type="button" className="v-link here-line__btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          Change<span className="here-sr"> the place the times are for</span>
+          {t("c.change")}
+          <span className="here-sr">{t("here.change.sr")}</span>
         </button>
       </p>
       <HereSheet open={open} onClose={() => setOpen(false)} profile={profile} here={here} />

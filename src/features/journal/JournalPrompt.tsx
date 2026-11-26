@@ -8,8 +8,9 @@ import { ChevronRight } from "../../components/ui/Page";
 import { JOURNAL_NOTE_MAX, type JournalMood, type JournalTone } from "../../data/db";
 import { deleteJournalEntry, saveJournalEntry } from "../../data/repo";
 import type { Profile } from "../../engine/types";
+import { type Key, useT } from "../../i18n";
 import { Face, MoodPicker, predictDay } from "./JournalParts";
-import { dayKey, isSkipped, moodWord, promptState, setSkipped, skyWord } from "./logic";
+import { dayKey, isSkipped, promptState, setSkipped } from "./logic";
 import "./journal.css";
 
 export interface JournalPromptProps {
@@ -29,6 +30,8 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
   const settings = useSettings();
   const { lat, lon } = useHere(profile);
   const today = dayKey(nowMs, zone);
+  const { t } = useT();
+  const moodWord = (m: number) => t(`mood.${m}` as Key);
   const [fresh, setFresh] = useState<string | null>(null); // the day answered in this sitting
   const [busy, setBusy] = useState(false);
   const [noting, setNoting] = useState(false);
@@ -66,15 +69,16 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
 
   // Just answered: thanks, the two words side by side, a note if they like, and a way back.
   if (fresh && freshEntry) {
-    const sky = skyWord(freshEntry.predictedTone);
+    const sky = freshEntry.predictedTone ? t(`tone.${freshEntry.predictedTone}`) : null;
     return (
-      <section className="v-card jr-prompt" aria-label="Your day, noted">
+      <section className="v-card jr-prompt" aria-label={t("jr.noted")}>
         <p className="jr-prompt__thanks">
           <span className="jr-prompt__face" data-mood={freshEntry.mood}>
             <Face mood={freshEntry.mood} size={28} />
           </span>
           <span>
-            <b>Thank you. Noted.</b> {sky ? `The sky said ${sky}. ` : ""}You said {moodWord(freshEntry.mood)}.
+            <b>{t("jr.thanks")}</b> {sky ? t("jr.skySaid", { word: sky }) : ""}
+            {t("jr.youSaid", { word: moodWord(freshEntry.mood) })}
           </span>
         </p>
         {noting ? (
@@ -88,7 +92,7 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
             }}
           >
             <label className="v-label" htmlFor={`jr-note-${profile.id}`}>
-              A few words about the day <span className="v-muted">(only on this device)</span>
+              {t("jr.noteLabel")} <span className="v-muted">{t("jr.onDevice")}</span>
             </label>
             <textarea
               id={`jr-note-${profile.id}`}
@@ -100,10 +104,10 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
             />
             <div className="v-actions">
               <button type="submit" className="v-btn v-btn--sm">
-                Save note
+                {t("jr.save")}
               </button>
               <button type="button" className="v-btn v-btn--sm v-btn--quiet" onClick={() => setNoting(false)}>
-                Cancel
+                {t("c.cancel")}
               </button>
             </div>
           </form>
@@ -119,7 +123,7 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
                   setNoting(true);
                 }}
               >
-                {freshEntry.note ? "Edit note" : "Add a note"}
+                {freshEntry.note ? t("jr.editNote") : t("jr.addNote")}
               </button>
               <button
                 type="button"
@@ -130,11 +134,11 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
                   setNote("");
                 }}
               >
-                Undo
+                {t("jr.undo")}
               </button>
               {always ? null : (
                 <Link to={`/journal/${profile.id}`} className="v-link jr-prompt__open">
-                  Your days <ChevronRight size={16} />
+                  {t("jr.days")} <ChevronRight size={16} />
                 </Link>
               )}
             </div>
@@ -152,23 +156,23 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
       <Link
         to={`/journal/${profile.id}`}
         className="jr-quiet"
-        aria-label={`Your days. ${state.which === "today" ? "Today" : "Yesterday"} you said ${moodWord(e.mood)}.`}
+        aria-label={`${t("jr.days")}. ${t(state.which === "today" ? "jr.said.today" : "jr.said.yesterday", { word: moodWord(e.mood) })}`}
       >
         <span className="jr-prompt__face" data-mood={e.mood}>
           <Face mood={e.mood} size={22} />
         </span>
         <span className="jr-quiet__t">
-          {state.which === "today" ? "Today" : "Yesterday"} you said {moodWord(e.mood)}.
+          {t(state.which === "today" ? "jr.said.today" : "jr.said.yesterday", { word: moodWord(e.mood) })}
         </span>
         <span className="jr-quiet__go">
-          Your days <ChevronRight size={16} />
+          {t("jr.days")} <ChevronRight size={16} />
         </span>
       </Link>
     );
   }
 
   if (skipped && !always) return null;
-  const question = state.which === "today" ? "How did today go?" : "How did yesterday go?";
+  const question = state.which === "today" ? t("jr.q.today") : t("jr.q.yesterday");
   const hid = `jr-q-${profile.id}`;
   return (
     <section className="v-card jr-prompt" aria-labelledby={hid}>
@@ -185,11 +189,11 @@ export function JournalPrompt({ profile, zone, nowMs, tone = null, score = null,
               setSkippedState(true);
             }}
           >
-            Not today
+            {t("jr.skip")}
           </button>
         )}
       </div>
-      <p className="jr-prompt__sub">One tap, in your own word. It stays on this device.</p>
+      <p className="jr-prompt__sub">{t("jr.sub")}</p>
       <MoodPicker label={question} busy={busy} onPick={(m) => void pick(m)} />
     </section>
   );

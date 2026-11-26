@@ -8,6 +8,9 @@ import { type CalendarPlace, monthCalendar } from "../../engine/calendar";
 import { tithiOf } from "../../engine/panchang";
 import { daysInMonth } from "../../engine/time";
 import type { CalendarDay, EnginePreset, MonthCalendar } from "../../engine/types";
+import { civilDate, type Lang, rich, translate, useT } from "../../i18n";
+import { type AlmClock, almClock } from "../../i18n/almanac";
+import { nakL, rashiL, tithiL, weekdayL, weekdayShortL } from "../../i18n/names";
 import { MoonFace } from "./moon";
 import type { ZoneClock } from "./zone";
 
@@ -34,12 +37,9 @@ const WEEK = [
   ["Sa", "Saturday"],
 ] as const;
 
-const monthTitle = (y: number, m: number): string =>
-  new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(y, m - 1, 1));
-const dateLong = (y: number, m: number, d: number): string =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    Date.UTC(y, m - 1, d),
-  );
+const monthTitle = (lang: Lang, y: number, m: number): string => civilDate(lang, y, m, 1, { month: "long", year: "numeric" });
+const dateLong = (lang: Lang, y: number, m: number, d: number): string =>
+  civilDate(lang, y, m, d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 export function shiftMonth(y: number, m: number, delta: number): { y: number; m: number } {
   const i = y * 12 + (m - 1) + delta;
@@ -48,12 +48,17 @@ export function shiftMonth(y: number, m: number, delta: number): { y: number; m:
 
 const MARK_TEXT = { ekadashi: "Ekādaśī", purnima: "Pūrṇimā", amavasya: "Amāvasyā", sankranti: "Saṅkrānti" } as const;
 
-function dayLabel(c: MonthCalendar, d: CalendarDay, clock: ZoneClock): string {
-  const parts = [dateLong(c.year, c.month, d.day), `${d.tithi.name} at sunrise ${clock.hm12(d.sunriseMs)}`];
-  if (d.kshaya) parts.push(`then ${d.kshaya.map((t) => tithiOf((t - 0.5) * 12).name).join(", ")}`);
-  parts.push(`Moon in ${NAKSHATRA_NAMES[d.nakshatra] ?? ""}`);
-  for (const m of d.marks) if (m !== "sankranti") parts.push(MARK_TEXT[m]);
-  if (d.sankranti) parts.push(`the Sun enters ${SIGN_NAMES[d.sankranti.sign]} at ${clock.hm12(d.sankranti.ms)}`);
+function dayLabel(c: MonthCalendar, d: CalendarDay, lang: Lang, ac: AlmClock): string {
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(lang, key, vars);
+  const tithiName = (x: { index: number; name: string }) => tithiL(lang, x.index, x.name);
+  const parts = [dateLong(lang, c.year, c.month, d.day), t("mon.atSunrise", { tithi: tithiName(d.tithi), time: ac.hm12(d.sunriseMs) })];
+  if (d.kshaya) parts.push(t("mon.then", { list: d.kshaya.map((k) => tithiName(tithiOf((k - 0.5) * 12))).join(", ") }));
+  parts.push(t("mon.moonIn", { star: nakL(lang, d.nakshatra, NAKSHATRA_NAMES[d.nakshatra] ?? "") }));
+  for (const m of d.marks) if (m !== "sankranti") parts.push(lang === "en" ? MARK_TEXT[m] : t(`mon.mark.${m}`));
+  if (d.sankranti)
+    parts.push(
+      t("mon.sunEnters", { sign: rashiL(lang, d.sankranti.sign, SIGN_NAMES[d.sankranti.sign] ?? ""), time: ac.hm12(d.sankranti.ms) }),
+    );
   return parts.join("; ");
 }
 
@@ -72,6 +77,11 @@ interface MonthGridProps {
 }
 
 export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, south, onPick, onOpenLeaf }: MonthGridProps) {
+  const { t: tr, lang } = useT();
+  const ac = almClock(lang, clock);
+  const en = lang === "en";
+  /** "5↑", "Full": the sunrise tithi in a cell, with the two words in the reader's language. */
+  const cellTithi = (index: number) => (index === 15 ? tr("mon.full") : index === 30 ? tr("mon.new") : tithiPlain(index));
   const cal = useMemo<MonthCalendar | null>(() => {
     try {
       return monthCalendar(ym.y, ym.m, place, preset);
@@ -158,7 +168,7 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
   const sel = inMonth(selected);
   const tday = inMonth(today);
   const picked = cal && sel ? cal.days[sel - 1] : undefined;
-  const title = monthTitle(ym.y, ym.m);
+  const title = monthTitle(lang, ym.y, ym.m);
 
   return (
     <section className="month" aria-labelledby="month-title">
@@ -167,10 +177,10 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
           <h2 className="month__title" id="month-title" aria-live="polite">
             {title}
           </h2>
-          <button type="button" className="v-iconbtn" aria-label="Previous month" onClick={() => onMonth(shiftMonth(ym.y, ym.m, -1))}>
+          <button type="button" className="v-iconbtn" aria-label={tr("mon.prev")} onClick={() => onMonth(shiftMonth(ym.y, ym.m, -1))}>
             <ChevronLeft />
           </button>
-          <button type="button" className="v-iconbtn" aria-label="Next month" onClick={() => onMonth(shiftMonth(ym.y, ym.m, 1))}>
+          <button type="button" className="v-iconbtn" aria-label={tr("mon.next")} onClick={() => onMonth(shiftMonth(ym.y, ym.m, 1))}>
             <ChevronRight size={20} />
           </button>
         </div>
@@ -178,8 +188,15 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
           <div ref={tableRef} className="month__grid" role="grid" aria-labelledby="month-title" aria-colcount={7} onKeyDown={onKey}>
             <div className="month__row month__row--head" role="row" tabIndex={-1}>
               {WEEK.map(([s, l], i) => (
-                <span key={l} className="month__wd" role="columnheader" tabIndex={-1} aria-colindex={i + 1} aria-label={l}>
-                  {s}
+                <span
+                  key={l}
+                  className="month__wd"
+                  role="columnheader"
+                  tabIndex={-1}
+                  aria-colindex={i + 1}
+                  aria-label={weekdayL(lang, i, l)}
+                >
+                  {weekdayShortL(lang, i, s)}
                 </span>
               ))}
             </div>
@@ -197,7 +214,7 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
                       tabIndex={c.day === fd ? 0 : -1}
                       className={`mcell${c.marks.includes("purnima") ? " mcell--purnima" : ""}${c.marks.includes("amavasya") ? " mcell--amavasya" : ""}`}
                       aria-current={tday === c.day ? "date" : undefined}
-                      aria-label={`${dayLabel(cal, c, clock)}${tday === c.day ? "; today" : ""}`}
+                      aria-label={`${dayLabel(cal, c, lang, ac)}${tday === c.day ? tr("mon.today") : ""}`}
                       onClick={() => {
                         setFocusDay(c.day);
                         onPick({ y: ym.y, m: ym.m, d: c.day });
@@ -206,11 +223,11 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
                     >
                       <span className="mcell__d">{c.day}</span>
                       <MoonFace className="mcell__moon" k={c.moonK} waxing={c.elongation < 180} south={south} />
-                      <span className="mcell__t">{tithiPlain(c.tithi.index)}</span>
+                      <span className="mcell__t">{cellTithi(c.tithi.index)}</span>
                       <span className="mcell__m">
-                        {c.marks.includes("purnima") && c.tithi.index !== 15 ? <i className="mmark">Full</i> : null}
-                        {c.marks.includes("amavasya") && c.tithi.index !== 30 ? <i className="mmark">New</i> : null}
-                        {c.marks.includes("ekadashi") ? <i className="mmark">Ek</i> : null}
+                        {c.marks.includes("purnima") && c.tithi.index !== 15 ? <i className="mmark">{tr("mon.full")}</i> : null}
+                        {c.marks.includes("amavasya") && c.tithi.index !== 30 ? <i className="mmark">{tr("mon.new")}</i> : null}
+                        {c.marks.includes("ekadashi") ? <i className="mmark">{tr("mon.ek")}</i> : null}
                         {c.marks.includes("sankranti") ? <i className="mmark">☉</i> : null}
                       </span>
                     </button>
@@ -224,31 +241,46 @@ export function MonthGrid({ place, preset, clock, ym, onMonth, today, selected, 
           </div>
         ) : (
           <p className="v-note v-note--warn" role="status">
-            The month could not be read for this place.
+            {tr("mon.noRead")}
           </p>
         )}
         <p className="month__legend">
-          Tap a date to read that day. The small number is the lunar day at sunrise (↑ growing Moon, ↓ fading). <i className="mmark">Ek</i>{" "}
-          is Ekādaśī, a fasting day; <i className="mmark">☉</i> the Sun changes sign.
+          {rich(lang, "mon.legend", { ek: <i className="mmark">{tr("mon.ek")}</i>, sun: <i className="mmark">☉</i> })}
         </p>
       </div>
       {picked && cal ? (
         <div className="v-card month__pick" aria-live="polite">
-          <p className="v-card__title">{dateLong(cal.year, cal.month, picked.day)}</p>
-          <p className="v-card__sub">
-            {picked.tithi.name} · Moon in {NAKSHATRA_NAMES[picked.nakshatra]} <span lang="hi">{NAKSHATRA_DEV[picked.nakshatra]}</span> ·
-            sunrise {clock.hm12(picked.sunriseMs)}
-            {picked.sankranti ? (
-              <>
-                {" "}
-                · the Sun enters {SIGN_NAMES[picked.sankranti.sign]} <span lang="hi">{SIGN_DEV[picked.sankranti.sign]}</span> at{" "}
-                {clock.hm12(picked.sankranti.ms)}
-              </>
-            ) : null}
-          </p>
+          <p className="v-card__title">{dateLong(lang, cal.year, cal.month, picked.day)}</p>
+          {en ? (
+            <p className="v-card__sub">
+              {picked.tithi.name} · Moon in {NAKSHATRA_NAMES[picked.nakshatra]} <span lang="hi">{NAKSHATRA_DEV[picked.nakshatra]}</span> ·
+              sunrise {clock.hm12(picked.sunriseMs)}
+              {picked.sankranti ? (
+                <>
+                  {" "}
+                  · the Sun enters {SIGN_NAMES[picked.sankranti.sign]} <span lang="hi">{SIGN_DEV[picked.sankranti.sign]}</span> at{" "}
+                  {clock.hm12(picked.sankranti.ms)}
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <p className="v-card__sub">
+              {tr("mon.pick", {
+                tithi: tithiL(lang, picked.tithi.index, picked.tithi.name),
+                star: nakL(lang, picked.nakshatra, NAKSHATRA_NAMES[picked.nakshatra] ?? ""),
+                time: ac.hm12(picked.sunriseMs),
+              })}
+              {picked.sankranti
+                ? tr("mon.pick.sank", {
+                    sign: rashiL(lang, picked.sankranti.sign, SIGN_NAMES[picked.sankranti.sign] ?? ""),
+                    time: ac.hm12(picked.sankranti.ms),
+                  })
+                : ""}
+            </p>
+          )}
           {onOpenLeaf ? (
             <button type="button" className="v-btn v-btn--ghost v-btn--sm month__open" onClick={onOpenLeaf}>
-              Read this day in full
+              {tr("mon.open")}
             </button>
           ) : null}
         </div>

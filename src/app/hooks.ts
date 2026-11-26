@@ -1,12 +1,17 @@
 // The read side of the one-way data flow: Dexie live queries + memoised engine calls.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
-import { db, type JournalRow } from "../data/db";
+import { db, type JournalRow, type LifeEventRow } from "../data/db";
 import { castPatri } from "../data/repo";
 import { safeZone } from "../engine/time";
 import { DEFAULT_SETTINGS, type EnginePreset, type HerePlace, type Patri, type Profile, type Settings } from "../engine/types";
 
-const mergeRow = (v: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...v, preset: { ...DEFAULT_SETTINGS.preset, ...v.preset } });
+const mergeRow = (v: Partial<Settings>): Settings => ({
+  ...DEFAULT_SETTINGS,
+  ...v,
+  preset: { ...DEFAULT_SETTINGS.preset, ...v.preset },
+  notify: { ...DEFAULT_SETTINGS.notify, ...v.notify },
+});
 
 export function useSettings(): Settings {
   return useSettingsLoaded() ?? DEFAULT_SETTINGS;
@@ -43,6 +48,15 @@ export function useActiveProfile(): Profile | null | undefined {
 export function useJournal(profileId: string | null | undefined): JournalRow[] | undefined {
   return useLiveQuery(
     async () => (profileId ? db.journal.where("[profileId+day]").between([profileId, ""], [profileId, "\uffff"]).toArray() : undefined),
+    [profileId],
+  );
+}
+
+/** A person's life events, earliest first, live. undefined while loading (or with no person). */
+export function useLifeEvents(profileId: string | null | undefined): LifeEventRow[] | undefined {
+  return useLiveQuery(
+    async () =>
+      profileId ? (await db.events.where("profileId").equals(profileId).toArray()).sort((a, b) => a.when.localeCompare(b.when)) : undefined,
     [profileId],
   );
 }

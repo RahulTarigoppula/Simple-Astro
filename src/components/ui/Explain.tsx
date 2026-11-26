@@ -2,19 +2,21 @@
 // simply, then in depth, then how Vyomaphala calculates it.
 import { Link } from "react-router";
 import { GROUP_TITLES, glossary } from "../../data/glossary";
+import { useT } from "../../i18n";
 import { useUi } from "../../state/ui";
 import { Sheet } from "./Sheet";
 
 /** The ⓘ button. */
 export function InfoDot({ id, label }: { id: string; label?: string }) {
   const setExplain = useUi((s) => s.setExplain);
+  const { t } = useT();
   const g = glossary(id);
   if (!g) return null;
   return (
     <button
       type="button"
       className="info-dot"
-      aria-label={`What is ${label ?? g.term}? Explain in plain English`}
+      aria-label={t("c.info", { term: label ?? g.term })}
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();

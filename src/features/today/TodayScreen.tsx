@@ -6,13 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useActiveProfile, useHere, useSettings } from "../../app/hooks";
 import { useNowMs } from "../../app/useNow";
-import { DISCLAIMER } from "../../components/ui/Colophon";
 import { InfoDot } from "../../components/ui/Explain";
 import { SegPill, useKeepInView } from "../../components/ui/gesture/SegPill";
 import { useArrowKeys } from "../../components/ui/gesture/useArrowKeys";
 import { useSwipe } from "../../components/ui/gesture/useSwipe";
 import { Reveal } from "../../components/ui/Motion";
 import { ChevronLeft, ChevronRight, Page, Section } from "../../components/ui/Page";
+import { ReadAloud } from "../../components/ui/ReadAloud";
 import { Sheet } from "../../components/ui/Sheet";
 import { skyPhase } from "../../components/ui/SkyScene";
 import { glossary } from "../../data/glossary";
@@ -23,6 +23,9 @@ import { ASTRONOMY_ENGINE_VERSION } from "../../engine/ephemeris";
 import { brahmaMuhurta, choghadiya, godhuli, horas, MUHURTA_KALA_CITATION } from "../../engine/muhurta";
 import { angasAt, computePanchang } from "../../engine/panchang";
 import { type EnginePreset, type Panchang, PRESET_HASH, type SunriseMode } from "../../engine/types";
+import { type Key, type Lang, speakable, type T, useT } from "../../i18n";
+import { type AlmClock, almClock } from "../../i18n/almanac";
+import { ayanaL, karanaL, masaL, nakL, rituL, tithiL, weekdayL, yogaL } from "../../i18n/names";
 import { haptics } from "../../platform/haptics";
 import { play } from "../../platform/sound";
 import { useUi } from "../../state/ui";
@@ -32,7 +35,7 @@ import { ayanaDev, ayanaLatin, karanaDev, rituDev, tithiDev, yogaDev } from "./d
 import { MonthGrid, type Ymd } from "./MonthGrid";
 import { MoonPicture, StarField } from "./moon";
 import { ChoghadiyaPanel, HoraPanel, QualityMark } from "./Periods";
-import { endsLabel, rangeLabel, type ZoneClock, zoneClock } from "./zone";
+import { type ZoneClock, zoneClock } from "./zone";
 import "./today.css";
 
 const DAY = 86_400_000;
@@ -70,6 +73,24 @@ function leafFor(baseMs: number, offset: number, place: DeskPlace, preset: Engin
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 const SEASON = ["Spring", "Summer", "Rains", "Autumn", "Early winter", "Late winter"] as const;
+
+/** What a screen hands the row builders: the language, its messages and its clock faces. */
+interface Words {
+  lang: Lang;
+  t: T["t"];
+  ac: AlmClock;
+}
+
+const sunriseLabel = ({ lang, t }: Pick<Words, "lang" | "t">, mode: SunriseMode): string =>
+  lang === "en" ? SUNRISE_LABEL[mode] : t(mode === "disc-centre" ? "alm.sunrise.centre" : "alm.sunrise.upper");
+
+/** The lunar day in plain words, in the reader's language ("9th day of the growing Moon", "శుక్ల పక్షంలో 9వ రోజు"). */
+function tithiWordsL({ lang, t }: Pick<Words, "lang" | "t">, tithi: Panchang["tithi"]): string {
+  if (tithi.index === 15) return t("alm.full");
+  if (tithi.index === 30) return t("alm.new");
+  const k = ((tithi.index - 1) % 15) + 1;
+  return t(tithi.paksha === "shukla" ? "alm.dayOf.growing" : "alm.dayOf.fading", { ord: lang === "en" ? ORDINAL(k) : k });
+}
 
 /** The lunar day as a family member would say it. */
 export function tithiWords(t: Panchang["tithi"]): string {
@@ -109,10 +130,10 @@ interface RowSpec {
   foot: Foot;
 }
 
-function instantLines(clock: ZoneClock, label: string, ms: number): Array<[string, string]> {
+function instantLines(clock: ZoneClock, { t, ac }: Words, label: string, ms: number): Array<[string, string]> {
   return [
-    [label, `${clock.hms(ms)} · ${clock.dateLong(ms)}`],
-    ["Zone", `${clock.zone} · ${clock.offset(ms)}`],
+    [label, `${clock.hms(ms)} · ${ac.dateLong(ms)}`],
+    [t("alm.zone"), `${clock.zone} · ${clock.offset(ms)}`],
     [
       "UTC",
       new Date(ms)
@@ -123,288 +144,291 @@ function instantLines(clock: ZoneClock, label: string, ms: number): Array<[strin
   ];
 }
 
-function buildRows(leaf: DayLeaf, clock: ZoneClock, preset: EnginePreset): { limbs: RowSpec[]; times: RowSpec[]; season: RowSpec[] } {
+function buildRows(
+  leaf: DayLeaf,
+  clock: ZoneClock,
+  preset: EnginePreset,
+  words: Words,
+): { limbs: RowSpec[]; times: RowSpec[]; season: RowSpec[] } {
   const { p } = leaf;
+  const { lang, t, ac } = words;
+  const en = lang === "en";
   const dayMs = p.sunriseMs;
   const conv: Array<[string, string]> = [
-    ["Day", `sunrise ${clock.hms(p.sunriseMs)} → sunrise ${clock.hms(p.nextSunriseMs)}`],
-    ["Sunrise", SUNRISE_LABEL[preset.sunrise]],
-    ["Ayanāṃśa", AYANAMSA_LABEL[preset.ayanamsa]],
+    [t("alm.f.day"), t("alm.f.dayV", { a: clock.hms(p.sunriseMs), b: clock.hms(p.nextSunriseMs) })],
+    [t("c.sunrise"), sunriseLabel(words, preset.sunrise)],
+    [t("alm.f.ayanamsa"), AYANAMSA_LABEL[preset.ayanamsa]],
   ];
   const ending = (title: string, dev: string, endMs: number, what: string): Foot => ({
     title,
     dev,
-    lines: [...instantLines(clock, "Ends", endMs), ...conv],
-    note: `${what} The end is a root found on the Sun's and Moon's longitudes to within a quarter of a second.`,
+    lines: [...instantLines(clock, words, t("alm.f.ends"), endMs), ...conv],
+    note: t("alm.n.root", { what }),
   });
   const range = (title: string, dev: string, r: readonly [number, number], what: string): Foot => ({
     title,
     dev,
     lines: [
-      ["From", `${clock.hms(r[0])} · ${clock.dateLong(r[0])}`],
-      ["Until", `${clock.hms(r[1])} · ${clock.dateLong(r[1])}`],
-      ["Zone", `${clock.zone} · ${clock.offset(r[0])}`],
+      [t("alm.f.from"), `${clock.hms(r[0])} · ${ac.dateLong(r[0])}`],
+      [t("alm.f.until"), `${clock.hms(r[1])} · ${ac.dateLong(r[1])}`],
+      [t("alm.zone"), `${clock.zone} · ${clock.offset(r[0])}`],
       ...conv,
     ],
     note: what,
   });
 
-  const tDev = tithiDev(p.tithi);
-  const nDev = NAKSHATRA_DEV[p.nakshatra.index] ?? "";
-  const nName = NAKSHATRA_NAMES[p.nakshatra.index] ?? p.nakshatra.name;
-  const yDev = yogaDev(p.yoga.index);
-  const kDev = karanaDev(p.karana.name);
-  const vDev = VARA_DEV[p.vara.index];
+  // The Devanagari beside the Latin belongs to the English screen; in another language the name itself is in its script.
+  const tDev = en ? tithiDev(p.tithi) : "";
+  const nDev = en ? (NAKSHATRA_DEV[p.nakshatra.index] ?? "") : "";
+  const nName = nakL(lang, p.nakshatra.index, NAKSHATRA_NAMES[p.nakshatra.index] ?? p.nakshatra.name);
+  const tName = tithiL(lang, p.tithi.index, p.tithi.name);
+  const yName = yogaL(lang, p.yoga.index, p.yoga.name);
+  const kName = karanaL(lang, p.karana.name);
+  const weekday = weekdayL(lang, p.vara.index, WEEKDAY[p.vara.index]);
+  const yDev = en ? yogaDev(p.yoga.index) : "";
+  const kDev = en ? karanaDev(p.karana.name) : "";
+  const vDev = en ? VARA_DEV[p.vara.index] : "";
   const waxing = p.elongation < 180;
   const pct = Math.round(p.moonIllumination * 100);
   const lightMs = p.sunsetMs - p.sunriseMs;
-  const moonText = `${p.moonriseMs !== null ? clock.hm12(p.moonriseMs) : "-"} to ${p.moonsetMs !== null ? clock.hm12(p.moonsetMs) : "-"}`;
+  const rise = p.moonriseMs !== null ? ac.hm12(p.moonriseMs) : "-";
+  const set = p.moonsetMs !== null ? ac.hm12(p.moonsetMs) : "-";
+  const moonText = en ? `${rise} to ${set}` : `${rise} – ${set}`;
   const season = SEASON[RITU_NAMES.indexOf(p.ritu as (typeof RITU_NAMES)[number])] ?? "";
+  const masaA = masaL(lang, p.masaAmanta);
+  const masaP = masaL(lang, p.masaPurnimanta);
+  const masaV = p.masaPurnimanta !== p.masaAmanta ? t("alm.v.masa.two", { a: masaA, p: masaP }) : t("alm.v.masa.one", { a: masaA });
+  const ayana = ayanaL(lang, p.ayana, ayanaLatin(p.ayana));
+  const rituV = en ? `${season ? `${season} · ` : ""}${p.ritu} · ${ayana}` : `${rituL(lang, p.ritu)} · ${ayana}`;
+  const illumV = t(waxing ? "alm.v.illum.growing" : "alm.v.illum.fading", { n: pct });
+  const notInDay = t("alm.f.notInDay");
   const timed = (r: readonly [number, number]) => {
-    const t = rangeLabel(clock, r);
-    return { v: t, text: t, span: r };
+    const label = ac.range(r);
+    return { v: label, text: label, span: r };
   };
 
   const limbs: RowSpec[] = [
     {
       id: "tithi",
-      k: "Tithi",
-      plain: "Lunar day",
+      k: t("alm.k.tithi"),
+      plain: t("alm.p.tithi"),
       info: "tithi",
-      v: p.tithi.name,
-      text: p.tithi.name,
-      end: endsLabel(clock, p.tithi.endMs, dayMs),
-      foot: ending(p.tithi.name, tDev, p.tithi.endMs, `Tithi ${p.tithi.index} of 30. Each is 12° of the Moon pulling away from the Sun.`),
+      v: tName,
+      text: tName,
+      end: ac.ends(p.tithi.endMs, dayMs),
+      foot: ending(tName, tDev, p.tithi.endMs, t("alm.n.tithi", { n: p.tithi.index })),
     },
     {
       id: "vara",
-      k: "Vāra",
-      plain: "Weekday",
+      k: t("alm.k.vara"),
+      plain: t("alm.p.vara"),
       info: "vara",
-      term: `Vāra · ${VARA_NAMES[p.vara.index]}`,
-      v: WEEKDAY[p.vara.index],
-      text: `${WEEKDAY[p.vara.index]}, ${VARA_NAMES[p.vara.index]}`,
-      end: endsLabel(clock, p.nextSunriseMs, dayMs),
+      ...(en ? { term: `Vāra · ${VARA_NAMES[p.vara.index]}` } : {}),
+      v: weekday,
+      text: en ? `${weekday}, ${VARA_NAMES[p.vara.index]}` : weekday,
+      end: ac.ends(p.nextSunriseMs, dayMs),
       foot: {
-        title: VARA_NAMES[p.vara.index],
+        title: en ? VARA_NAMES[p.vara.index] : weekday,
         dev: vDev,
-        lines: [...instantLines(clock, "Until", p.nextSunriseMs), ...conv],
-        note: "The weekday belongs to the governing sunrise, not to the calendar date: the day runs sunrise to sunrise.",
+        lines: [...instantLines(clock, words, t("alm.f.until"), p.nextSunriseMs), ...conv],
+        note: t("alm.n.vara"),
       },
     },
     {
       id: "nakshatra",
-      k: "Nakṣatra",
-      plain: "Moon's star",
+      k: t("alm.k.nakshatra"),
+      plain: t("alm.p.nakshatra"),
       info: "nakshatra",
-      term: `Nakṣatra · quarter ${p.nakshatra.pada}`,
+      term: t("alm.t.quarter", { n: p.nakshatra.pada }),
       v: nName,
-      text: `${nName}, pada ${p.nakshatra.pada}`,
-      end: endsLabel(clock, p.nakshatra.endMs, dayMs),
+      text: t("alm.v.pada", { name: nName, n: p.nakshatra.pada }),
+      end: ac.ends(p.nakshatra.endMs, dayMs),
       foot: {
-        ...ending(
-          `${nName}, pada ${p.nakshatra.pada}`,
-          nDev,
-          p.nakshatra.endMs,
-          "The Moon's sidereal mansion: 13°20′ each, four padas of 3°20′.",
-        ),
+        ...ending(t("alm.v.pada", { name: nName, n: p.nakshatra.pada }), nDev, p.nakshatra.endMs, t("alm.n.nakshatra")),
         story: `/explore/nakshatra/${p.nakshatra.index}`,
       },
     },
     {
       id: "yoga",
-      k: "Yoga",
-      plain: "Sun + Moon",
+      k: t("alm.k.yoga"),
+      plain: t("alm.p.yoga"),
       info: "yoga-panchang",
-      v: p.yoga.name,
-      text: p.yoga.name,
-      end: endsLabel(clock, p.yoga.endMs, dayMs),
-      foot: ending(p.yoga.name, yDev, p.yoga.endMs, `Yoga ${p.yoga.index} of 27: the sum of the sidereal Sun and Moon in steps of 13°20′.`),
+      v: yName,
+      text: yName,
+      end: ac.ends(p.yoga.endMs, dayMs),
+      foot: ending(yName, yDev, p.yoga.endMs, t("alm.n.yoga", { n: p.yoga.index })),
     },
     {
       id: "karana",
-      k: "Karaṇa",
-      plain: "Half lunar day",
+      k: t("alm.k.karana"),
+      plain: t("alm.p.karana"),
       info: "karana",
-      v: p.karana.name,
-      text: p.karana.name,
-      end: endsLabel(clock, p.karana.endMs, dayMs),
-      foot: ending(p.karana.name, kDev, p.karana.endMs, `Karaṇa ${p.karana.index} of 60: half a tithi, 6° of elongation.`),
+      v: kName,
+      text: kName,
+      end: ac.ends(p.karana.endMs, dayMs),
+      foot: ending(kName, kDev, p.karana.endMs, t("alm.n.karana", { n: p.karana.index })),
     },
   ];
 
   const times: RowSpec[] = [
     {
       id: "sun",
-      k: "Sunrise and sunset",
-      plain: `Daylight here: ${Math.floor(Math.round(lightMs / 60_000) / 60)} h ${String(Math.round(lightMs / 60_000) % 60).padStart(2, "0")} min`,
+      k: t("alm.k.sun"),
+      plain: t("alm.p.sun", {
+        h: Math.floor(Math.round(lightMs / 60_000) / 60),
+        m: String(Math.round(lightMs / 60_000) % 60).padStart(2, "0"),
+      }),
       ...timed([p.sunriseMs, p.sunsetMs]),
       foot: range(
-        "Sunrise and sunset",
-        "सूर्योदय · सूर्यास्त",
+        t("alm.k.sun"),
+        en ? "सूर्योदय · सूर्यास्त" : "",
         [p.sunriseMs, p.sunsetMs],
         p.polar
-          ? `The Sun neither rises nor sets here today (${p.polar}); the day is local apparent noon ± 6 hours.`
-          : "Daylight at this place, under the sunrise convention below.",
+          ? t("alm.n.sun.polar", { kind: en ? p.polar : t(p.polar === "midnight-sun" ? "alm.polar.sun" : "alm.polar.night") })
+          : t("alm.n.sun"),
       ),
     },
     {
       id: "moon",
-      k: "Moonrise and moonset",
-      plain: "Moon above the horizon",
+      k: t("alm.k.moon"),
+      plain: t("alm.p.moon"),
       v: moonText,
       text: moonText,
       foot: {
-        title: "Moonrise and moonset",
-        dev: "चन्द्रोदय · चन्द्रास्त",
+        title: t("alm.k.moon"),
+        dev: en ? "चन्द्रोदय · चन्द्रास्त" : "",
         lines: [
-          ["Rises", p.moonriseMs !== null ? `${clock.hms(p.moonriseMs)} · ${clock.dateLong(p.moonriseMs)}` : "not within this Hindu day"],
-          ["Sets", p.moonsetMs !== null ? `${clock.hms(p.moonsetMs)} · ${clock.dateLong(p.moonsetMs)}` : "not within this Hindu day"],
-          ["Zone", `${clock.zone} · ${clock.offset(p.sunriseMs)}`],
+          [t("alm.f.rises"), p.moonriseMs !== null ? `${clock.hms(p.moonriseMs)} · ${ac.dateLong(p.moonriseMs)}` : notInDay],
+          [t("alm.f.sets"), p.moonsetMs !== null ? `${clock.hms(p.moonsetMs)} · ${ac.dateLong(p.moonsetMs)}` : notInDay],
+          [t("alm.zone"), `${clock.zone} · ${clock.offset(p.sunriseMs)}`],
         ],
-        note: "Searched between this sunrise and the next.",
+        note: t("alm.n.moon"),
       },
     },
     {
       id: "rahu",
-      k: "Rāhu Kāla",
-      plain: "Avoid starting new things",
+      k: t("alm.k.rahu"),
+      plain: t("alm.p.rahu"),
       info: "rahu-kala",
       tone: "avoid",
       ...timed(p.rahuKaal),
-      foot: range(
-        "Rāhu Kāla",
-        "राहु काल",
-        p.rahuKaal,
-        "One eighth of the daylight, its slot fixed by the weekday. Tradition sets new undertakings aside in it.",
-      ),
+      foot: range(t("alm.k.rahu"), en ? "राहु काल" : "", p.rahuKaal, t("alm.n.rahu")),
     },
     {
       id: "yama",
-      k: "Yamagaṇḍa",
-      plain: "Also avoided",
+      k: t("alm.k.yama"),
+      plain: t("alm.p.also"),
       info: "rahu-kala",
       tone: "avoid",
       ...timed(p.yamaganda),
-      foot: range("Yamagaṇḍa", "यमगण्ड", p.yamaganda, "One eighth of the daylight, its slot fixed by the weekday."),
+      foot: range(t("alm.k.yama"), en ? "यमगण्ड" : "", p.yamaganda, t("alm.n.eighth")),
     },
     {
       id: "gulika",
-      k: "Gulika",
-      plain: "Also avoided",
+      k: t("alm.k.gulika"),
+      plain: t("alm.p.also"),
       info: "rahu-kala",
       tone: "avoid",
       ...timed(p.gulika),
-      foot: range("Gulika Kāla", "गुलिक काल", p.gulika, "One eighth of the daylight, its slot fixed by the weekday."),
+      foot: range(en ? "Gulika Kāla" : t("alm.k.gulika"), en ? "गुलिक काल" : "", p.gulika, t("alm.n.eighth")),
     },
     p.abhijit
       ? {
           id: "abhijit",
-          k: "Abhijit",
-          plain: "Good midday window",
+          k: t("alm.k.abhijit"),
+          plain: t("alm.p.abhijit"),
           info: "muhurta",
           tone: "good",
           ...timed(p.abhijit),
-          foot: range("Abhijit Muhūrta", "अभिजित् मुहूर्त", p.abhijit, "Local apparent noon ± one thirtieth of the daylight."),
+          foot: range(en ? "Abhijit Muhūrta" : t("alm.k.abhijit"), en ? "अभिजित् मुहूर्त" : "", p.abhijit, t("alm.n.abhijit")),
         }
       : {
           id: "abhijit",
-          k: "Abhijit",
-          plain: "Good midday window",
+          k: t("alm.k.abhijit"),
+          plain: t("alm.p.abhijit"),
           info: "muhurta",
-          v: "not observed on Budhavāra",
-          text: "not observed on Budhavāra",
+          v: t("alm.v.noAbhijit"),
+          text: t("alm.v.noAbhijit"),
           foot: {
-            title: "Abhijit Muhūrta",
-            dev: "अभिजित् मुहूर्त",
+            title: en ? "Abhijit Muhūrta" : t("alm.k.abhijit"),
+            dev: en ? "अभिजित् मुहूर्त" : "",
             lines: conv,
-            note: "By convention the Abhijit muhūrta is not observed on a Wednesday.",
+            note: t("alm.n.noAbhijit"),
           },
         },
     {
       id: "brahma",
-      k: "Brahma-muhūrta",
-      plain: "Pre-dawn hour for prayer and study",
+      k: t("alm.k.brahma"),
+      plain: t("alm.p.brahma"),
       info: "muhurta",
       tone: "good",
       ...timed(brahmaMuhurta(p.sunriseMs)),
       foot: range(
-        "Brahma-muhūrta",
-        "ब्राह्म मुहूर्त",
+        t("alm.k.brahma"),
+        en ? "ब्राह्म मुहूर्त" : "",
         brahmaMuhurta(p.sunriseMs),
-        `The second-to-last muhūrta of the night before this sunrise: 96 to 48 minutes before it. Source: ${MUHURTA_KALA_CITATION.text}.`,
+        t("alm.n.brahma", { source: MUHURTA_KALA_CITATION.text }),
       ),
     },
     {
       id: "godhuli",
-      k: "Godhūli",
-      plain: "Dusk, good for weddings",
+      k: t("alm.k.godhuli"),
+      plain: t("alm.p.godhuli"),
       info: "muhurta",
       tone: "good",
       ...timed(godhuli(p.sunsetMs)),
-      foot: range(
-        "Godhūli",
-        "गोधूलि",
-        godhuli(p.sunsetMs),
-        `The hour of cow-dust: one ghaṭī (24 minutes) centred on sunset. Source: ${MUHURTA_KALA_CITATION.text}.`,
-      ),
+      foot: range(t("alm.k.godhuli"), en ? "गोधूलि" : "", godhuli(p.sunsetMs), t("alm.n.godhuli", { source: MUHURTA_KALA_CITATION.text })),
     },
   ];
 
   const seasonRows: RowSpec[] = [
     {
       id: "masa",
-      k: "Māsa",
-      plain: "Hindu lunar month",
+      k: t("alm.k.masa"),
+      plain: t("alm.p.masa"),
       info: "panchang",
-      v:
-        p.masaPurnimanta !== p.masaAmanta
-          ? `${p.masaAmanta} (amānta) · ${p.masaPurnimanta} (pūrṇimānta)`
-          : `${p.masaAmanta}, in both conventions`,
-      text:
-        p.masaPurnimanta !== p.masaAmanta
-          ? `${p.masaAmanta} amānta, ${p.masaPurnimanta} pūrṇimānta`
-          : `${p.masaAmanta}, in both conventions`,
+      v: masaV,
+      text: en && p.masaPurnimanta !== p.masaAmanta ? `${p.masaAmanta} amānta, ${p.masaPurnimanta} pūrṇimānta` : masaV,
       foot: {
-        title: "Māsa",
-        dev: "मास",
+        title: en ? "Māsa" : t("alm.p.masa"),
+        dev: en ? "मास" : "",
         lines: [
-          ["Amānta", `${p.masaAmanta}: months end at Amāvasyā (the south and west)`],
-          ["Pūrṇimānta", `${p.masaPurnimanta}: months end at Pūrṇimā (the north)`],
-          ["Ayanāṃśa", AYANAMSA_LABEL[preset.ayanamsa]],
+          [t("alm.f.amanta"), t("alm.n.masa.amanta", { m: masaA })],
+          [t("alm.f.purnimanta"), t("alm.n.masa.purnimanta", { m: masaP })],
+          [t("alm.f.ayanamsa"), AYANAMSA_LABEL[preset.ayanamsa]],
         ],
-        note: "Named by the sidereal Sun's sign at the governing new moon. Both conventions are printed because the circle spans both.",
+        note: t("alm.n.masa"),
       },
     },
     {
       id: "ritu",
-      k: "Ṛtu · ayana",
-      plain: "Season and half-year",
+      k: t("alm.k.ritu"),
+      plain: t("alm.p.ritu"),
       info: "panchang",
-      v: `${season ? `${season} · ` : ""}${p.ritu} · ${ayanaLatin(p.ayana)}`,
-      text: `${season ? `${season}, ` : ""}${p.ritu}, ${ayanaLatin(p.ayana)}`,
+      v: rituV,
+      text: en ? `${season ? `${season}, ` : ""}${p.ritu}, ${ayana}` : rituV,
       foot: {
-        title: `${p.ritu} · ${ayanaLatin(p.ayana)}`,
-        dev: `${rituDev(p.ritu)} · ${ayanaDev(p.ayana)}`,
+        title: en ? `${p.ritu} · ${ayana}` : rituV,
+        dev: en ? `${rituDev(p.ritu)} · ${ayanaDev(p.ayana)}` : "",
         lines: [
-          ["Ṛtu", `${p.ritu}: the season, two lunar months each`],
-          ["Ayana", `${ayanaLatin(p.ayana)}, by the sidereal Sun (Makara to Karka is Uttarāyaṇa)`],
+          [t("alm.f.ritu"), t("alm.n.ritu", { r: rituL(lang, p.ritu) })],
+          [t("alm.f.ayana"), t("alm.n.ayana", { a: ayana })],
         ],
       },
     },
     {
       id: "illum",
-      k: "Moon",
-      plain: "How full the Moon is",
-      v: `${pct}% lit · ${waxing ? "growing (waxing)" : "fading (waning)"}`,
-      text: `${pct}% lit, ${waxing ? "waxing" : "waning"}`,
+      k: t("alm.k.illum"),
+      plain: t("alm.p.illum"),
+      v: illumV,
+      text: en ? `${pct}% lit, ${waxing ? "waxing" : "waning"}` : illumV,
       foot: {
-        title: "The Moon's light",
-        dev: "चन्द्र",
+        title: t("alm.f.moonLight"),
+        dev: en ? "चन्द्र" : "",
         lines: [
-          ["Lit", `${(p.moonIllumination * 100).toFixed(1)} % of the disc`],
-          ["Elongation", `${p.elongation.toFixed(2)}° (Moon − Sun)`],
-          ["At", `${clock.hms(leaf.atMs)} · ${clock.dateLong(leaf.atMs)}`],
+          [t("alm.f.lit"), t("alm.f.litV", { n: (p.moonIllumination * 100).toFixed(1) })],
+          [t("alm.f.elong"), en ? `${p.elongation.toFixed(2)}° (Moon − Sun)` : `${p.elongation.toFixed(2)}°`],
+          [t("alm.f.at"), `${clock.hms(leaf.atMs)} · ${ac.dateLong(leaf.atMs)}`],
         ],
       },
     },
@@ -414,6 +438,7 @@ function buildRows(leaf: DayLeaf, clock: ZoneClock, preset: EnginePreset): { lim
 
 /** A fact of the day: what it is in plain words, its traditional name small, its value, and when it ends. */
 function LimbRows({ rows, onOpen, label, plain }: { rows: RowSpec[]; onOpen: (r: RowSpec) => void; label: string; plain?: boolean }) {
+  const { t } = useT();
   return (
     <ul className={plain ? "alm-rows alm-rows--plain" : "v-list alm-rows"} aria-label={label}>
       {rows.map((r) => (
@@ -423,7 +448,7 @@ function LimbRows({ rows, onOpen, label, plain }: { rows: RowSpec[]; onOpen: (r:
             className="alm-row"
             onClick={() => onOpen(r)}
             aria-haspopup="dialog"
-            aria-label={`${r.k} (${r.plain}): ${r.text}${r.end ? `, ${r.end}` : ""}. Details`}
+            aria-label={t("alm.row.aria", { k: r.k, plain: r.plain, text: r.text, end: r.end ? `, ${r.end}` : "" })}
           >
             <span className="alm-row__l">
               <span className="alm-row__k">{r.plain}</span>
@@ -440,7 +465,7 @@ function LimbRows({ rows, onOpen, label, plain }: { rows: RowSpec[]; onOpen: (r:
   );
 }
 
-const TONE_WORD = { avoid: "Avoid", good: "Good" } as const;
+const TONE_WORD = { avoid: "alm.win.avoid", good: "alm.win.good" } as const;
 
 /** The windows tradition favours, or sets aside: a word and a mark on top, then each window with its clock times. */
 function Windows({
@@ -454,14 +479,16 @@ function Windows({
   clock: ZoneClock;
   onOpen: (r: RowSpec) => void;
 }) {
-  const label = tone === "good" ? "Good times" : "Times to avoid";
+  const { t, lang } = useT();
+  const ac = almClock(lang, clock);
+  const label = tone === "good" ? t("alm.win.good.label") : t("alm.win.avoid.label");
   return (
     <div className="v-card v-card--flush alm-win" data-kind={tone}>
       <h3 className="alm-win__h">
         <span className="alm-win__mark">
           <QualityMark q={tone === "good" ? "good" : "bad"} />
         </span>
-        {TONE_WORD[tone]}
+        {t(TONE_WORD[tone])}
       </h3>
       <ul className="alm-rows alm-rows--plain" aria-label={label}>
         {rows.map((r) => (
@@ -471,7 +498,7 @@ function Windows({
               className="alm-row alm-row--win"
               onClick={() => onOpen(r)}
               aria-haspopup="dialog"
-              aria-label={`${r.k}: ${r.tone ? `${TONE_WORD[r.tone]}. ` : ""}${r.plain}, ${r.text}. Details`}
+              aria-label={t("alm.win.aria", { k: r.k, tone: r.tone ? `${t(TONE_WORD[r.tone])}. ` : "", plain: r.plain, text: r.text })}
             >
               <span className="alm-row__l">
                 <span className="alm-row__k">{r.k}</span>
@@ -479,7 +506,8 @@ function Windows({
               </span>
               {r.span ? (
                 <span className="alm-row__r alm-row__r--time">
-                  <span className="alm-row__v">{clock.hm12(r.span[0])}</span> <span className="alm-row__s">to {clock.hm12(r.span[1])}</span>
+                  <span className="alm-row__v">{ac.hm12(r.span[0])}</span>{" "}
+                  <span className="alm-row__s">{t("alm.to", { time: ac.hm12(r.span[1]) })}</span>
                 </span>
               ) : (
                 <span className="alm-row__r">
@@ -496,11 +524,11 @@ function Windows({
 
 type Tab = "day" | "chog" | "hora" | "month";
 /** `label` is the tab's name; on a narrow phone only `short` is shown, and it is always part of the name. */
-const TABS: ReadonlyArray<{ id: Tab; label: string; lead?: string; short: string }> = [
-  { id: "day", label: "Day", short: "Day" },
-  { id: "chog", label: "Good & bad slots", lead: "Good & bad ", short: "slots" },
-  { id: "hora", label: "Planet hours", lead: "Planet ", short: "hours" },
-  { id: "month", label: "Month", short: "Month" },
+const TABS: ReadonlyArray<{ id: Tab; label: Key; lead?: Key; short: Key }> = [
+  { id: "day", label: "alm.tab.day", short: "alm.tab.day" },
+  { id: "chog", label: "alm.tab.chog", lead: "alm.tab.chog.lead", short: "alm.tab.chog.short" },
+  { id: "hora", label: "alm.tab.hora", lead: "alm.tab.hora.lead", short: "alm.tab.hora.short" },
+  { id: "month", label: "alm.tab.month", short: "alm.tab.month" },
 ];
 
 /** The civil date of an instant on the place's calendar. */
@@ -512,6 +540,7 @@ const dayNumberOf = (v: Ymd): number => Math.round(Date.UTC(v.y, v.m - 1, v.d) /
 
 function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t: tr } = useT();
   useKeepInView(ref, tab);
   const onKey = (e: React.KeyboardEvent) => {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -525,14 +554,14 @@ function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     ref.current?.querySelector<HTMLButtonElement>(`#tab-${next.id}`)?.focus();
   };
   return (
-    <div ref={ref} className="v-seg v-seg--pill alm-seg" role="tablist" aria-label="Almanac views" data-noswipe="" onKeyDown={onKey}>
+    <div ref={ref} className="v-seg v-seg--pill alm-seg" role="tablist" aria-label={tr("alm.views")} data-noswipe="" onKeyDown={onKey}>
       {TABS.map((t) => (
         <button
           key={t.id}
           id={`tab-${t.id}`}
           type="button"
           role="tab"
-          aria-label={t.label}
+          aria-label={tr(t.label)}
           aria-selected={tab === t.id}
           aria-controls={tab === t.id ? `panel-${t.id}` : undefined}
           tabIndex={tab === t.id ? 0 : -1}
@@ -540,8 +569,8 @@ function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
         >
           {tab === t.id ? <SegPill id="alm-view" /> : null}
           <span>
-            {t.lead ? <span className="alm-seg__lead">{t.lead}</span> : null}
-            <span className="alm-seg__short">{t.short}</span>
+            {t.lead && tr(t.lead) ? <span className="alm-seg__lead">{tr(t.lead)}</span> : null}
+            <span className="alm-seg__short">{tr(t.short)}</span>
           </span>
         </button>
       ))}
@@ -575,6 +604,7 @@ export default function TodayScreen() {
   const [foot, setFoot] = useState<Foot | null>(null);
   const setExplain = useUi((s) => s.setExplain);
   const [tab, setTab] = useState<Tab>("day");
+  const { t, lang } = useT();
 
   // Where the reader is now: the place set in Settings, else the person's birthplace, else Bengaluru.
   const { name: hereName, lat: hereLat, lon: hereLon, zone: hereZone, birthplace } = useHere(active);
@@ -587,6 +617,8 @@ export default function TodayScreen() {
     [loading, hereName, hereLat, hereLon, hereZone, elevation],
   );
   const clock = zoneClock(hereZone);
+  const ac = almClock(lang, clock);
+  const words: Words = { lang, t, ac };
   const calPlace = useMemo<CalendarPlace | null>(
     () =>
       place
@@ -648,7 +680,7 @@ export default function TodayScreen() {
     () => turn(1),
   );
 
-  const rows = leaf ? buildRows(leaf, clock, preset) : null;
+  const rows = leaf ? buildRows(leaf, clock, preset, words) : null;
 
   const p = leaf?.p;
   const periods = useMemo(
@@ -683,7 +715,7 @@ export default function TodayScreen() {
     setTab("day"); // the grid is its own view: picking a day shows that day
   };
 
-  const rel = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : offset === -1 ? "Yesterday" : null;
+  const rel = offset === 0 ? t("c.today") : offset === 1 ? t("c.tomorrow") : offset === -1 ? t("c.yesterday") : null;
   const south = (place?.lat ?? 0) < 0;
   const waxing = p ? p.elongation < 180 : true;
   const lit = p ? Math.round(p.moonIllumination * 100) : 0;
@@ -708,37 +740,62 @@ export default function TodayScreen() {
         data-compact={tab === "day" ? undefined : ""}
         data-dir={dir ?? undefined}
         {...swipe}
-        aria-label={`${rel ? `${rel}, ` : ""}${clock.dateLong(p.sunriseMs)}`}
+        aria-label={`${rel ? `${rel}, ` : ""}${ac.dateLong(p.sunriseMs)}`}
       >
         <StarField strength={starK} />
         <div className="alm-band__text">
           <p className="alm-band__eyebrow">
-            Almanac{rel ? ` · ${rel}` : ""} <InfoDot id="panchang" />
+            {t("alm.eyebrow")}
+            {rel ? ` · ${rel}` : ""} <InfoDot id="panchang" />
           </p>
           <div className="alm-band__nav">
-            <button type="button" className="v-iconbtn" aria-label="Previous day" onClick={() => turn(-1)}>
+            <button type="button" className="v-iconbtn" aria-label={t("alm.prev")} onClick={() => turn(-1)}>
               <ChevronLeft />
             </button>
             <p className="alm-band__date" aria-live="polite">
-              {clock.dateLong(p.sunriseMs)}
+              {ac.dateLong(p.sunriseMs)}
             </p>
-            <button type="button" className="v-iconbtn" aria-label="Next day" onClick={() => turn(1)}>
+            <button type="button" className="v-iconbtn" aria-label={t("alm.next")} onClick={() => turn(1)}>
               <ChevronRight size={20} />
             </button>
           </div>
-          <h1 className="alm-band__title">{tithiWords(p.tithi)}</h1>
+          <h1 className="alm-band__title">{tithiWordsL(words, p.tithi)}</h1>
           <p className="alm-band__small">
-            {p.tithi.name} · Moon {lit}% lit <InfoDot id="tithi" />
+            {t("alm.small", { tithi: tithiL(lang, p.tithi.index, p.tithi.name), n: lit })} <InfoDot id="tithi" />
+            <ReadAloud
+              label={t("alm.read")}
+              resetKey={p.sunriseMs}
+              text={() =>
+                speakable(lang, [
+                  t("alm.sp.for", { rel: rel ? `${rel.toLowerCase()}, ` : "", date: ac.dateLong(p.sunriseMs), city }),
+                  t(waxing ? "alm.sp.tithi.growing" : "alm.sp.tithi.fading", {
+                    words: tithiWordsL(words, p.tithi),
+                    tithi: tithiL(lang, p.tithi.index, p.tithi.name),
+                    n: lit,
+                  }),
+                  t("alm.sp.sun", { rise: ac.hm12(p.sunriseMs), set: ac.hm12(p.sunsetMs) }),
+                  t("alm.sp.five"),
+                  ...(rows?.limbs ?? []).map(
+                    (r) => `${lang === "en" && r.id === "yoga" ? "Yoga" : r.plain}: ${r.text}${r.end ? `, ${r.end}` : ""}.`,
+                  ),
+                  good.length ? t("alm.sp.good") : "",
+                  ...good.map((r) => `${r.k}, ${r.plain.toLowerCase()}: ${r.text}.`),
+                  avoid.length ? t("alm.sp.avoid") : "",
+                  ...avoid.map((r) => `${r.k}: ${r.text}.`),
+                ])
+              }
+            />
           </p>
           <p className="alm-band__chips">
             <span>
-              <span>Sunrise</span> <b>{clock.hm12(p.sunriseMs)}</b>
+              <span>{t("c.sunrise")}</span> <b>{ac.hm12(p.sunriseMs)}</b>
             </span>
             <span>
-              <span>Sunset</span> <b>{clock.hm12(p.sunsetMs)}</b>
+              <span>{t("c.sunset")}</span> <b>{ac.hm12(p.sunsetMs)}</b>
             </span>
             <span>
-              <span>Moon's star</span> <b>{NAKSHATRA_NAMES[p.nakshatra.index] ?? p.nakshatra.name}</b>
+              <span>{t("alm.chip.star")}</span>{" "}
+              <b>{nakL(lang, p.nakshatra.index, NAKSHATRA_NAMES[p.nakshatra.index] ?? p.nakshatra.name)}</b>
             </span>
           </p>
           {offset !== 0 ? (
@@ -750,7 +807,7 @@ export default function TodayScreen() {
                 step(-offset);
               }}
             >
-              Back to today
+              {t("alm.backToday")}
             </button>
           ) : null}
         </div>
@@ -759,7 +816,7 @@ export default function TodayScreen() {
             elongation={p.elongation}
             south={south}
             dark={sky === "night" || sky === "dusk"}
-            label={`The Moon: ${lit}% lit, ${waxing ? "growing" : "fading"}`}
+            label={t(waxing ? "alm.moon.growing" : "alm.moon.fading", { n: lit })}
           />
         </div>
         <Tabs tab={tab} onTab={setTab} />
@@ -767,17 +824,17 @@ export default function TodayScreen() {
     ) : (
       <section className="alm-band">
         <div className="alm-band__text">
-          <p className="alm-band__eyebrow">Almanac</p>
-          <h1 className="alm-band__title">Today's almanac</h1>
+          <p className="alm-band__eyebrow">{t("alm.eyebrow")}</p>
+          <h1 className="alm-band__title">{t("alm.label")}</h1>
         </div>
       </section>
     );
 
   return (
-    <Page label="Today's almanac" back="/" wide className="alm" hero={hero} sky={sky}>
+    <Page label={t("alm.label")} back="/" wide className="alm" hero={hero} sky={sky}>
       {!place ? (
         <div className="v-sk" role="status" aria-busy="true">
-          <span className="v-sk__label">Reading the sky…</span>
+          <span className="v-sk__label">{t("c.reading")}</span>
           <div className="v-sk--card" aria-hidden="true">
             <i className="v-sk--line" style={{ "--w": "48%" } as React.CSSProperties} />
             <i className="v-sk--line" />
@@ -791,7 +848,7 @@ export default function TodayScreen() {
         </div>
       ) : !p || !periods || !rows ? (
         <div className="v-note v-note--warn" role="status">
-          The almanac could not be read for this place.
+          {t("alm.noRead")}
         </div>
       ) : (
         <>
@@ -801,10 +858,10 @@ export default function TodayScreen() {
               <p className="v-small v-muted">
                 {!active ? (
                   <>
-                    No one saved yet. <Link to="/leaf/new">Add a person</Link>{" "}
+                    {t("alm.noOne")} <Link to="/leaf/new">{t("alm.addPerson")}</Link>{" "}
                   </>
                 ) : null}
-                {offset !== 0 ? <>Read at sunrise, {clock.hm12(p.sunriseMs)}.</> : null}
+                {offset !== 0 ? t("alm.atSunrise", { time: ac.hm12(p.sunriseMs) }) : null}
               </p>
             ) : null}
           </div>
@@ -814,17 +871,16 @@ export default function TodayScreen() {
               <>
                 {p.polar ? (
                   <div className="v-note v-note--warn">
-                    The Sun neither rises nor sets here today ({p.polar === "midnight-sun" ? "midnight sun" : "polar night"}); the day is
-                    taken as local noon ± 6 hours.
+                    {t("alm.polar", { kind: t(p.polar === "midnight-sun" ? "alm.polar.sun" : "alm.polar.night") })}
                   </div>
                 ) : null}
                 <div className="v-cols">
                   <Reveal i={0} className="v-stack">
-                    <Section title="The five parts of the day" note="Tap a row for the exact times" />
-                    <LimbRows rows={rows.limbs} onOpen={openFoot} label="The five parts of the day" />
+                    <Section title={t("alm.five")} note={t("alm.five.note")} />
+                    <LimbRows rows={rows.limbs} onOpen={openFoot} label={t("alm.five")} />
                   </Reveal>
                   <Reveal i={1} className="v-stack">
-                    <Section title="Times of day" note="What tradition favours and what it sets aside" />
+                    <Section title={t("alm.timesOfDay")} note={t("alm.timesOfDay.note")} />
                     <Windows tone="good" rows={good} clock={clock} onOpen={openFoot} />
                     <Windows tone="avoid" rows={avoid} clock={clock} onOpen={openFoot} />
                   </Reveal>
@@ -833,12 +889,12 @@ export default function TodayScreen() {
                   <details className="v-fold">
                     <summary>
                       <span>
-                        More about this day
-                        <span className="v-fold__s">Moonrise, the Hindu month and the season</span>
+                        {t("alm.moreDay")}
+                        <span className="v-fold__s">{t("alm.moreDay.s")}</span>
                       </span>
                     </summary>
                     <div className="v-fold__body">
-                      <LimbRows rows={more} onOpen={openFoot} label="More about this day" plain />
+                      <LimbRows rows={more} onOpen={openFoot} label={t("alm.moreDay")} plain />
                     </div>
                   </details>
                 </Reveal>
@@ -874,45 +930,53 @@ export default function TodayScreen() {
           <details className="v-fold">
             <summary>
               <span>
-                How this is worked out
-                <span className="v-fold__s">Place, time zone and conventions</span>
+                {t("alm.how")}
+                <span className="v-fold__s">{t("alm.how.s")}</span>
               </span>
             </summary>
             <div className="v-fold__body">
               <dl className="alm-dl">
                 <div>
-                  <dt>Place</dt>
+                  <dt>{t("alm.place")}</dt>
                   <dd>
                     {place.name} · {place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°
                   </dd>
                 </div>
                 <div>
-                  <dt>Zone</dt>
+                  <dt>{t("alm.zone")}</dt>
                   <dd>
-                    {clock.zone} · {clock.offset(p.sunriseMs)} ({birthplace && active ? "the birthplace's" : "this place's"}, not this
-                    device's)
+                    {clock.zone} · {clock.offset(p.sunriseMs)} ({birthplace && active ? t("alm.zone.birth") : t("alm.zone.here")},{" "}
+                    {t("alm.zone.not")})
                   </dd>
                 </div>
                 <div>
-                  <dt>Sunrise</dt>
-                  <dd>{SUNRISE_LABEL[preset.sunrise]}</dd>
+                  <dt>{t("c.sunrise")}</dt>
+                  <dd>{sunriseLabel(words, preset.sunrise)}</dd>
                 </div>
                 <div>
-                  <dt>Ayanāṃśa</dt>
+                  <dt>{t("alm.f.ayanamsa")}</dt>
                   <dd>{AYANAMSA_LABEL[preset.ayanamsa]}</dd>
                 </div>
                 <div>
-                  <dt>Engine</dt>
-                  <dd>astronomy-engine {ASTRONOMY_ENGINE_VERSION} · computed on this device, offline</dd>
+                  <dt>{t("alm.engine")}</dt>
+                  <dd>
+                    astronomy-engine {ASTRONOMY_ENGINE_VERSION} · {t("alm.engine.v")}
+                  </dd>
                 </div>
               </dl>
             </div>
           </details>
-          <p className="v-foot">{DISCLAIMER} All computation happened on this device. Nothing left it.</p>
+          <p className="v-foot">
+            {t("alm.disclaimer")} {t("alm.onDevice")}
+          </p>
         </>
       )}
 
-      <Sheet open={foot !== null} onClose={() => setFoot(null)} label={foot ? `Details: ${foot.title}` : "Details"}>
+      <Sheet
+        open={foot !== null}
+        onClose={() => setFoot(null)}
+        label={foot ? t("alm.details.of", { title: foot.title }) : t("alm.details")}
+      >
         {foot ? (
           <div className="alm-foot">
             <h2>
@@ -927,8 +991,8 @@ export default function TodayScreen() {
             {foot.explain && glossary(foot.explain) ? (
               <div className="v-note alm-foot__plain">
                 <p>
-                  <strong>Simply put: </strong>
-                  {glossary(foot.explain)?.short}
+                  <strong>{t("alm.simply")}</strong>
+                  {lang === "en" ? glossary(foot.explain)?.short : <span lang="en">{glossary(foot.explain)?.short}</span>}
                 </p>
                 <button
                   type="button"
@@ -939,7 +1003,7 @@ export default function TodayScreen() {
                     setExplain(ex);
                   }}
                 >
-                  Tell me more
+                  {t("alm.tellMore")}
                 </button>
               </div>
             ) : null}
@@ -955,11 +1019,11 @@ export default function TodayScreen() {
             <div className="v-actions">
               {foot.story ? (
                 <Link to={foot.story} className="v-btn v-btn--ghost v-btn--sm" onClick={() => setFoot(null)}>
-                  Read the story of {foot.title.split(",")[0]}
+                  {t("alm.story", { name: foot.title.split(",")[0] ?? "" })}
                 </Link>
               ) : null}
               <button type="button" className="v-btn v-btn--sm" onClick={() => setFoot(null)}>
-                Close
+                {t("c.close")}
               </button>
             </div>
           </div>

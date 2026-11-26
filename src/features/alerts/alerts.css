@@ -1,0 +1,430 @@
+/* What is changing in the sky for you: a band with the biggest coming change and the zodiac ring
+   (Moon sign at the top, the slow planets on their way), then the year as a calm timeline by month.
+   Built on styles/ui.css; colour is only ever the reading (supportive, patience), with a shape and a word. */
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.al-hero {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.al-hero__title {
+  margin: 12px 0 0;
+  font: 600 0.9375rem / 1.3 var(--font-body);
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.82);
+}
+.al-answer {
+  margin-top: 6px;
+  min-height: 7.5rem;
+}
+.al-hero__word {
+  margin: 0;
+  font: 500 clamp(1.625rem, 7.4vw, 2.375rem) / 1.14 var(--font-display);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+}
+.al-hero__count {
+  margin: 12px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+}
+.al-hero__count b {
+  font: 560 1.5rem / 1 var(--font-display);
+  color: var(--sky-sun);
+  font-variant-numeric: tabular-nums;
+}
+.al-hero__line {
+  margin: 8px 0 0;
+  max-width: 56ch;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+  text-wrap: pretty;
+}
+.al-hero__wait {
+  margin: 24px auto 0;
+}
+
+/* The ring */
+.al-pic {
+  margin: 20px 0 0;
+}
+.al-pic svg {
+  display: block;
+  width: min(100%, 344px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.al-pic text {
+  text-anchor: middle;
+  font: 600 10.5px var(--font-body);
+  fill: rgba(255, 255, 255, 0.8);
+}
+.al-pic__sign path {
+  fill: rgba(255, 255, 255, 0.07);
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1;
+}
+.al-pic__sign.is-moon path {
+  fill: rgba(255, 255, 255, 0.24);
+  stroke: var(--sky-moon);
+  stroke-width: 1.5;
+}
+.al-pic__sign.is-moon text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+.al-pic__centre circle {
+  fill: rgba(255, 255, 255, 0.08);
+}
+.al-pic__centre text {
+  font-size: 9px;
+  fill: rgba(255, 255, 255, 0.78);
+}
+.al-pic__centre .al-pic__moonsign {
+  font: 560 12.5px var(--font-display);
+  fill: var(--sky-moon);
+}
+.al-pic__planet circle {
+  fill: rgba(255, 255, 255, 0.2);
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+}
+.al-pic__planet text {
+  fill: var(--ink);
+}
+.al-pic__planet.is-top circle {
+  fill: var(--sky-sun);
+  stroke: none;
+}
+.al-pic__planet.is-top text {
+  fill: var(--bg);
+  font-weight: 700;
+}
+.al-pic__go {
+  animation: al-appear 520ms var(--ease-out) both;
+}
+.al-pic__arc {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: al-draw 900ms var(--ease-out) both;
+  animation-delay: inherit;
+}
+.al-pic__head {
+  fill: rgba(255, 255, 255, 0.85);
+}
+.al-pic__go text {
+  font-size: 10px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5px;
+}
+.al-pic__go.is-top .al-pic__arc {
+  stroke: var(--sky-sun);
+}
+.al-pic__go.is-top .al-pic__head,
+.al-pic__go.is-top text {
+  fill: var(--sky-sun);
+}
+.al-pic__key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86);
+}
+.al-pic__key > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.al-pic__key b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.al-pic__sw {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  font: 600 0.6875rem / 1 var(--font-body);
+  font-style: normal;
+  color: var(--ink);
+}
+.al-pic__key .is-top .al-pic__sw {
+  background: var(--sky-sun);
+  color: var(--bg);
+}
+@keyframes al-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes al-appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-pic__go,
+  .al-pic__arc {
+    animation: none;
+  }
+}
+/* ── The year ─────────────────────────────────────────────────────────── */
+.al-filter {
+  margin-top: 12px;
+}
+.al-filter > button {
+  min-height: 44px;
+}
+.al-months {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.al-month {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.al-month__h {
+  margin: 18px 0 -4px;
+  font: 540 1.125rem / 1.3 var(--font-display);
+  color: var(--ink-muted);
+}
+.al-none {
+  margin-top: 16px;
+}
+.al-note {
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.05);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.al-card {
+  --tone: var(--ink-muted);
+  --tone-soft: rgba(var(--tint), 0.07);
+  padding-bottom: 6px;
+}
+.al-card[data-tone="supportive"] {
+  --tone: var(--good);
+  --tone-soft: var(--good-soft);
+}
+.al-card[data-tone="patience"] {
+  --tone: var(--mixed);
+  --tone-soft: var(--mixed-soft);
+}
+.al-card[data-tone="mixed"] {
+  --tone: var(--calm);
+  --tone-soft: var(--calm-soft);
+}
+.al-card__when {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+.al-card__day {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.06);
+  font: 600 0.6875rem / 1.1 var(--font-body);
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  align-content: center;
+}
+.al-card__day b {
+  font: 560 1.25rem / 1 var(--font-display);
+  color: var(--ink);
+}
+.al-card__title {
+  margin: 12px 0 0;
+  font: 540 1.3125rem / 1.22 var(--font-display);
+  letter-spacing: -0.014em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.al-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font: 650 0.875rem / 1.3 var(--font-body);
+  white-space: nowrap;
+}
+.al-word svg {
+  flex: none;
+}
+.al-card__you {
+  margin: 10px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.al-term {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.al-card__long {
+  margin: 12px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.al-card__long b {
+  display: block;
+  font: 600 0.8125rem / 1.4 var(--font-body);
+  color: var(--ink-muted);
+}
+
+/* the fold: a hairline, never a box inside the card */
+.al-fold {
+  margin-top: 12px;
+  border-top: 1px solid var(--card-edge);
+}
+.al-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  font: 600 0.9375rem / 1.3 var(--font-body);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.al-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.al-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.al-fold[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+.al-fold__body {
+  padding: 0 0 12px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.al-fold__body p {
+  margin: 0 0 10px;
+}
+.al-fold__body .al-src {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+/* ── The card on Today ────────────────────────────────────────────────── */
+.al-teaser {
+  padding-bottom: 8px;
+}
+.al-teaser__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.al-teaser__list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.al-teaser__list > li + li {
+  border-top: 1px solid var(--card-edge);
+}
+.al-teaser__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 0;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.al-teaser__when {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.06);
+  font: 600 0.6875rem / 1.1 var(--font-body);
+  color: var(--ink-muted);
+}
+.al-teaser__when b {
+  font: 560 1.1875rem / 1 var(--font-display);
+  color: var(--ink);
+}
+.al-teaser__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.al-teaser__t {
+  font: 600 1rem / 1.3 var(--font-body);
+  text-wrap: pretty;
+}
+.al-teaser__s {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.al-teaser__row > svg {
+  flex: none;
+  color: var(--ink-muted);
+}

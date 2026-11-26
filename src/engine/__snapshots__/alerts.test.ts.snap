@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`personalAlerts: the reference chart's year > matches the reference year 1`] = `
+[
+  "2026-12-11 · direct · 30 · neutral · Saturn turns direct · It moves forward for 8 months, until 9 August 2027, when it next turns retrograde.",
+  "2026-12-13 · retrograde · 38 · neutral · Jupiter turns retrograde · 4 months, until 13 April 2027, when it turns direct.",
+  "2027-01-10 · retrograde · 26 · neutral · Mars turns retrograde · 3 months, until 1 April 2027, when it turns direct.",
+  "2027-01-25 · ingress · 45 · supportive · Jupiter steps back into Cancer · 5 months, until 26 June 2027, when Jupiter moves on to Leo.",
+  "2027-02-06 · eclipse · 30 · neutral · Annular solar eclipse · A few hours at most. The time shown is the middle of the eclipse.",
+  "2027-02-09 · retrograde · 18 · neutral · Mercury turns retrograde · 3 weeks, until 3 March 2027, when it turns direct.",
+  "2027-02-21 · eclipse · 25 · neutral · Penumbral lunar eclipse · A few hours at most. The time shown is the middle of the eclipse.",
+  "2027-04-13 · direct · 28 · neutral · Jupiter turns direct · It moves forward for 9 months, until 12 January 2028, when it next turns retrograde.",
+  "2027-06-03 · sade-sati · 95 · patience · Sade Sati's last part begins: Saturn moves into Aries · This part: 5 months, until 20 October 2027, when Saturn moves on to Pisces. The whole season runs to April 2030.",
+  "2027-06-10 · retrograde · 18 · neutral · Mercury turns retrograde · 3 weeks, until 5 July 2027, when it turns direct.",
+  "2027-06-26 · ingress · 75 · patience · Jupiter moves into Leo · 5 months, until 26 November 2027, when Jupiter moves on to Virgo.",
+  "2027-07-18 · eclipse · 25 · neutral · Penumbral lunar eclipse · A few hours at most. The time shown is the middle of the eclipse.",
+  "2027-08-02 · eclipse · 55 · neutral · Total solar eclipse · A few hours at most. The time shown is the middle of the eclipse.",
+  "2027-08-09 · retrograde · 40 · neutral · Saturn turns retrograde · 4 months, until 24 December 2027, when it turns direct.",
+  "2027-08-17 · eclipse · 15 · neutral · Penumbral lunar eclipse · A few hours at most. The time shown is the middle of the eclipse.",
+  "2027-10-07 · retrograde · 18 · neutral · Mercury turns retrograde · 3 weeks, until 28 October 2027, when it turns direct.",
+  "2027-10-20 · sade-sati · 55 · patience · Saturn steps back into Pisces: the middle part of Sade Sati again · This part: 4 months, until 23 February 2028, when Saturn moves on to Aries. The whole season runs to April 2030.",
+  "2027-11-04 · sub-chapter · 60 · neutral · A new sub-chapter begins: Saturn's, inside Venus's chapter · 3 years, until January 2031.",
+  "2027-11-26 · ingress · 75 · supportive · Jupiter moves into Virgo · 3 months, until 28 February 2028, when Jupiter moves on to Leo.",
+]
+`;
+
+exports[`personalAlerts: the reference chart's year > matches the reference year 2`] = `
+[
+  "Saturn moves into Aries on 3 Jun: the last part of Sade Sati begins.",
+  "Jupiter moves into Leo on 26 Jun: your 6th house from the Moon, a time for patience.",
+  "Total solar eclipse on 2 Aug, visible from where you are. By custom, a quiet day.",
+  "Saturn moves into Pisces on 20 Oct: the middle part of Sade Sati again.",
+  "A new sub-chapter begins on 4 Nov: Saturn's, inside Venus's chapter of your life.",
+  "Jupiter moves into Virgo on 26 Nov: your 7th house from the Moon, counted supportive.",
+]
+`;
+
+exports[`personalAlerts: the reference chart's year > matches the reference year 3`] = `
+[
+  "SA 11 h1 -> 0",
+  "JU 4 h6 -> 3",
+  "RA 9 h11 -> 8",
+  "KE 3 h5 -> 2",
+]
+`;

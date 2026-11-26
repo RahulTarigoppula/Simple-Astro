@@ -9,12 +9,14 @@ import { InfoDot } from "../../components/ui/Explain";
 import { Reveal } from "../../components/ui/Motion";
 import { Page, Row, Section } from "../../components/ui/Page";
 import { Avatar, birthLine } from "../../components/ui/PersonChip";
+import { ReadAloud } from "../../components/ui/ReadAloud";
 import { Sheet } from "../../components/ui/Sheet";
 import { glossary } from "../../data/glossary";
 import { nakBoth, rashiBoth } from "../../data/regional";
 import { NAKSHATRA_DEV, SIGN_DEV } from "../../data/tables/names";
 import { milan } from "../../engine/ashtakoota";
 import { AYANAMSA_LABEL } from "../../engine/ayanamsa";
+import { bondReading } from "../../engine/bond";
 import { MANGLIK_CANCELLATIONS, MANGLIK_REF_LABEL } from "../../engine/manglik";
 import { isPoruthamResult, type PoruthamResult } from "../../engine/porutham";
 import {
@@ -31,7 +33,7 @@ import { toast } from "../../state/ui";
 import { IconMilan } from "../chowki/icons";
 import { type ChartBody, KundliChart } from "../patri/KundliChart";
 import { ShareButton } from "../share/ShareCard";
-import { BondBand, BondCard, Fold, ORDER_NOTE } from "./BondCard";
+import { BAND_WORD, BondBand, BondCard, FLAGGED_LEAD, Fold, ORDER_NOTE } from "./BondCard";
 import { Mala } from "./Mala";
 import { PairPicture } from "./PairPicture";
 import { PoruthamThread } from "./PoruthamThread";
@@ -431,7 +433,30 @@ function MilanScreen() {
                 patA={patA}
                 patB={patB}
                 onCopy={() => void copySummary()}
-                actions={<ShareButton kind="match" className="share-btn--lead" a={pa.name} b={pb.name} result={r} />}
+                actions={
+                  <>
+                    <ShareButton kind="match" className="share-btn--lead" a={pa.name} b={pb.name} result={r} />
+                    <ReadAloud
+                      label="Read this match aloud"
+                      text={() => {
+                        // the same reading the band and the card show, in their order
+                        const b = bondReading(r, pa.name.split(/\s+/)[0] ?? pa.name, pb.name.split(/\s+/)[0] ?? pb.name);
+                        const word = { strong: "Strong", good: "Good", mixed: "Mixed", weak: "Needs care" } as const;
+                        return [
+                          `Partner match: ${pa.name} and ${pb.name}.`,
+                          `${BAND_WORD[r.band]}. ${b.score} of 100. ${b.headline}.`,
+                          `${fmtPts(r.total)} of 36 by tradition.`,
+                          r.band === "not-recommended" ? FLAGGED_LEAD : "",
+                          b.summary,
+                          "The five things people ask.",
+                          ...b.parts.map((x) => `${x.label}: ${word[x.level]}. ${x.line}`),
+                          b.tip ? `One thing to try. ${b.tip}` : "",
+                          "It is tradition, not a prediction about two real people. Respect, kindness and effort decide the rest.",
+                        ];
+                      }}
+                    />
+                  </>
+                }
                 manglikFacts={
                   <>
                     <dl className="mm-facts">
@@ -530,6 +555,17 @@ function MilanScreen() {
                 </div>
               </div>
             )
+          ) : null}
+
+          {matched && r && pa && pb ? (
+            <div className="v-actions">
+              <Link to={`/shortlist/${pa.id}`} className="v-btn v-btn--ghost v-btn--sm">
+                Compare with others
+              </Link>
+              <Link to={`/match-report/${pa.id}/${pb.id}`} className="v-btn v-btn--ghost v-btn--sm">
+                Print this match
+              </Link>
+            </div>
           ) : null}
 
           <p className="v-foot">{DISCLAIMER} All computation happened on this device. Nothing left it.</p>

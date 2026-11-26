@@ -10,11 +10,13 @@ import { useNowMs } from "../../app/useNow";
 import { Reveal } from "../../components/ui/Motion";
 import { ChevronRight, Page } from "../../components/ui/Page";
 import { skyPhase } from "../../components/ui/SkyScene";
-import { daysUntil, type Festival, type FestivalKind, inDaysWords } from "../../engine/festivals";
+import { daysUntil, type Festival, type FestivalKind } from "../../engine/festivals";
 import { computePanchang } from "../../engine/panchang";
 import { type EnginePreset, PRESET_HASH } from "../../engine/types";
+import { clock as clockL, fmtDate, type Key, relDays, useT } from "../../i18n";
+import { festivalNameL, festivalNoteL } from "../../i18n/engine/festivals";
 import { compute, peek } from "../../platform/compute";
-import { fmt, t12 } from "../forecast/util";
+import { fmt } from "../forecast/util";
 import { HereSheet, townOf } from "../here/HereSheet";
 import { MoonPicture, StarField } from "../today/moon";
 import "../today/today.css";
@@ -33,11 +35,11 @@ const PIECES: ReadonlyArray<readonly [number, number]> = [
 const FIRST_DAYS = 60;
 
 type Filter = "all" | FestivalKind;
-const FILTERS: ReadonlyArray<{ id: Filter; label: string; none: string }> = [
-  { id: "all", label: "All", none: "Nothing" },
-  { id: "festival", label: "Festivals", none: "No festival" },
-  { id: "fast", label: "Fasts", none: "No fast" },
-  { id: "solar", label: "Sky", none: "No eclipse or change of the Sun's sign" },
+const FILTERS: ReadonlyArray<{ id: Filter; label: Key; none: Key }> = [
+  { id: "all", label: "fest.f.all", none: "fest.none.all" },
+  { id: "festival", label: "fest.f.festival", none: "fest.none.festival" },
+  { id: "fast", label: "fest.f.fast", none: "fest.none.fast" },
+  { id: "solar", label: "fest.f.solar", none: "fest.none.solar" },
 ];
 /** "Sky" gathers the Sun's sign changes and the eclipses. */
 const inFilter = (f: Festival, filter: Filter): boolean =>
@@ -108,11 +110,12 @@ function useAhead(dayStart: number, lat: number, lon: number, elevation: number 
   return state.key === key ? state : { list: [], pieces: 0, failed: false };
 }
 
-const MONTH_SHORT = (ms: number, zone: string) => fmt(ms, zone, { month: "short" });
+const MONTH_KEY = (ms: number, zone: string) => fmt(ms, zone, { month: "short" });
 
 /** The twelve months ahead as one line, with a dot on each festival: gold for the next, a ring for an eclipse. */
 function YearLine({ list, nextKey, from, zone }: { list: Festival[]; nextKey: string | null; from: number; zone: string }) {
   const still = useReducedMotion();
+  const { t, lang } = useT();
   const skip = !!still || import.meta.env.MODE === "test";
   const W = 336;
   const PAD = 8;
@@ -123,12 +126,12 @@ function YearLine({ list, nextKey, from, zone }: { list: Festival[]; nextKey: st
     let last = "";
     for (let d = 0; d <= 365; d++) {
       const ms = from + d * DAY + 12 * HOUR;
-      const label = MONTH_SHORT(ms, zone);
-      if (label !== last && d > 0) out.push({ ms: ms - 12 * HOUR, label });
-      last = label;
+      const key = MONTH_KEY(ms, zone);
+      if (key !== last && d > 0) out.push({ ms: ms - 12 * HOUR, label: fmtDate(lang, ms, zone, { month: "short" }) });
+      last = key;
     }
     return out;
-  }, [from, zone]);
+  }, [from, zone, lang]);
   const marks = list.filter((f) => f.kind === "festival" || f.kind === "eclipse");
   // Festivals that crowd together (the days of Dīvālī) are stacked so each keeps its own dot.
   let lastX = -99;
@@ -146,7 +149,10 @@ function YearLine({ list, nextKey, from, zone }: { list: Festival[]; nextKey: st
       className="fest-year"
       viewBox={`0 0 ${W} 58`}
       role="img"
-      aria-label={`The year ahead: ${festivals} festival${festivals === 1 ? "" : "s"} and ${eclipses} eclipse${eclipses === 1 ? "" : "s"}, each a mark on its day.`}
+      aria-label={t("fest.year.aria", {
+        festivals: t("fest.n.festivals", { n: festivals }),
+        eclipses: t("fest.n.eclipses", { n: eclipses }),
+      })}
     >
       <line className="fest-year__line" x1={PAD} y1={38} x2={W - PAD} y2={38} />
       {months.map((m) => (
@@ -178,60 +184,73 @@ function YearLine({ list, nextKey, from, zone }: { list: Festival[]; nextKey: st
 }
 
 function FestivalRow({ f, inDays, isNext, zone }: { f: Festival; inDays: number; isNext: boolean; zone: string }) {
+  const { t, lang } = useT();
+  const en = lang === "en";
   const noon = f.dateMs + 12 * HOUR;
   const iso = f.key.split("@")[1] ?? "";
   const today = inDays === 0;
-  // Festivals and eclipses say what they are; a monthly fast or a sign change is told apart by its own name.
-  const second = f.kind === "festival" || f.kind === "eclipse" ? f.note : f.sanskrit;
+  const name = festivalNameL(lang, f);
+  // The one sentence on what it is: in the reader's language, or the engine's English one, marked as English.
+  const noteL = festivalNoteL(lang, f);
+  const note = noteL ?? f.note;
+  const noteLang = noteL === null && !en ? "en" : undefined;
+  // Festivals and eclipses say what they are; a monthly fast or a sign change is told apart by its own name
+  // (in another language the name already says it, so the sentence stands there too).
+  const second = f.kind === "festival" || f.kind === "eclipse" || !en ? note : f.sanskrit;
   return (
     <li>
       <details className="fest-row" data-when={today ? "today" : isNext ? "next" : undefined} data-kind={f.kind}>
         <summary>
           <span className="fest-row__date">
-            <span>{fmt(noon, zone, { weekday: "short" })}</span>
+            <span>{fmtDate(lang, noon, zone, { weekday: "short" })}</span>
             <b>{fmt(noon, zone, { day: "numeric" })}</b>
-            <span>{fmt(noon, zone, { month: "short" })}</span>
+            <span>{fmtDate(lang, noon, zone, { month: "short" })}</span>
           </span>
           <span className="fest-row__body">
             <span className="fest-row__t">
-              {f.name}
+              {name}
               {today ? (
-                <span className="v-chip fest-row__chip">Today</span>
+                <span className="v-chip fest-row__chip">{t("fest.chip.today")}</span>
               ) : isNext ? (
-                <span className="v-chip fest-row__chip">Next</span>
+                <span className="v-chip fest-row__chip">{t("fest.chip.next")}</span>
               ) : null}
             </span>
-            <span className="fest-row__s">{second}</span>
+            <span className="fest-row__s" lang={second === note ? noteLang : undefined}>
+              {second}
+            </span>
           </span>
-          <span className="fest-row__when">{inDaysWords(inDays)}</span>
+          <span className="fest-row__when">{relDays(lang, inDays)}</span>
         </summary>
         <div className="fest-row__more">
           <dl className="fest-dl">
             <div>
-              <dt>Also called</dt>
-              <dd>{f.sanskrit}</dd>
+              <dt>{t("fest.also")}</dt>
+              <dd lang={en ? undefined : "sa-Latn"}>{f.sanskrit}</dd>
             </div>
-            {second !== f.note ? (
+            {second !== note ? (
               <div>
-                <dt>What it is</dt>
-                <dd>{f.note}</dd>
+                <dt>{t("fest.what")}</dt>
+                <dd lang={noteLang}>{note}</dd>
               </div>
             ) : null}
             <div>
-              <dt>How the day was chosen</dt>
-              <dd>{f.rule}</dd>
+              <dt>
+                {t("fest.chosen")}
+                {en ? "" : ` (${t("c.inEnglish.part")})`}
+              </dt>
+              <dd lang={en ? undefined : "en"}>{f.rule}</dd>
             </div>
             {f.atMs !== undefined ? (
               <div>
-                <dt>Exact time here</dt>
+                <dt>{t("fest.exact")}</dt>
                 <dd>
-                  {t12(f.atMs, zone)}, {fmt(f.atMs, zone, { weekday: "long", day: "numeric", month: "long" })}
+                  {clockL(lang, f.atMs, zone)}, {fmtDate(lang, f.atMs, zone, { weekday: "long", day: "numeric", month: "long" })}
                 </dd>
               </div>
             ) : null}
           </dl>
           <Link to={`/today?d=${iso}`} className="v-link">
-            The almanac for {fmt(noon, zone, { day: "numeric", month: "long" })} <ChevronRight size={16} />
+            {t("fest.almanacFor", { date: fmtDate(lang, noon, zone, { day: "numeric", month: "long" }) })} <ChevronRight size={16} />
           </Link>
         </div>
       </details>
@@ -254,6 +273,7 @@ export default function FestivalsScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [whole, setWhole] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
+  const { t, lang, rich } = useT();
   const loading = active === undefined;
 
   // Local midnight that opened today at the place: the list is re-read when the date changes there.
@@ -287,29 +307,34 @@ export default function FestivalsScreen() {
   const groups = useMemo(() => {
     const out: Array<{ label: string; rows: Festival[] }> = [];
     for (const f of shown) {
-      const label = fmt(f.dateMs + 12 * HOUR, zone, { month: "long", year: "numeric" });
+      const label = fmtDate(lang, f.dateMs + 12 * HOUR, zone, { month: "long", year: "numeric" });
       const lastGroup = out[out.length - 1];
       if (lastGroup && lastGroup.label === label) lastGroup.rows.push(f);
       else out.push({ label, rows: [f] });
     }
     return out;
-  }, [shown, zone]);
+  }, [shown, zone, lang]);
   const filterInfo = FILTERS.find((x) => x.id === filter) ?? FILTERS[0];
 
   const hero = next ? (
     <section className="fest-band" aria-labelledby="fest-h">
       <StarField strength={starK} />
       <div className="fest-band__text">
-        <p className="fest-band__eyebrow">{next.kind === "festival" ? "Next festival" : "Coming next"}</p>
+        <p className="fest-band__eyebrow">{next.kind === "festival" ? t("fest.next") : t("fest.coming")}</p>
         <h1 id="fest-h" className="fest-band__title">
-          {next.name}
-          <span className="fest-band__in">, {inDaysWords(nextIn)}</span>
+          {festivalNameL(lang, next)}
+          <span className="fest-band__in">, {relDays(lang, nextIn)}</span>
         </h1>
         <p className="fest-band__date">
-          {fmt(next.dateMs + 12 * HOUR, zone, { weekday: "long", day: "numeric", month: "long" })}
-          <span className="fest-band__skt"> · {next.sanskrit}</span>
+          {fmtDate(lang, next.dateMs + 12 * HOUR, zone, { weekday: "long", day: "numeric", month: "long" })}
+          <span className="fest-band__skt" lang={lang === "en" ? undefined : "sa-Latn"}>
+            {" "}
+            · {next.sanskrit}
+          </span>
         </p>
-        <p className="fest-band__note">{next.note}</p>
+        <p className="fest-band__note" lang={lang !== "en" && festivalNoteL(lang, next) === null ? "en" : undefined}>
+          {festivalNoteL(lang, next) ?? next.note}
+        </p>
       </div>
       <div className="fest-band__moon">
         <MoonPicture
@@ -317,49 +342,45 @@ export default function FestivalsScreen() {
           elongation={next.elongation}
           south={lat < 0}
           dark={sky === "night" || sky === "dusk"}
-          label={`The Moon as it will be that day: ${Math.round(((1 - Math.cos((next.elongation * Math.PI) / 180)) / 2) * 100)}% lit, ${next.elongation < 180 ? "growing" : "fading"}`}
+          label={t(next.elongation < 180 ? "fest.moon.growing" : "fest.moon.fading", {
+            n: Math.round(((1 - Math.cos((next.elongation * Math.PI) / 180)) / 2) * 100),
+          })}
         />
       </div>
       <div className="fest-band__year">
         <YearLine list={list} nextKey={next.key} from={dayStart} zone={zone} />
-        <p className="fest-band__cap">
-          {done ? "The twelve months ahead. Each dot is a festival; a ring is an eclipse." : "Reading the months ahead…"}
-        </p>
+        <p className="fest-band__cap">{done ? t("fest.cap") : t("fest.cap.reading")}</p>
       </div>
     </section>
   ) : (
     <section className="fest-band" aria-labelledby="fest-h">
       <div className="fest-band__text">
-        <p className="fest-band__eyebrow">Festivals and fasts</p>
+        <p className="fest-band__eyebrow">{t("fest.label")}</p>
         <h1 id="fest-h" className="fest-band__title">
-          The year ahead
+          {t("fest.yearAhead")}
         </h1>
-        <p className="fest-band__note">
-          {ahead.failed ? "The calendar could not be read for this place." : "Reading the Moon and the Sun…"}
-        </p>
+        <p className="fest-band__note">{ahead.failed ? t("fest.failed") : t("fest.readingMoon")}</p>
       </div>
     </section>
   );
 
   return (
-    <Page label="Festivals and fasts" back="/" wide className="fest" hero={hero} sky={sky}>
+    <Page label={t("fest.label")} back="/" wide className="fest" hero={hero} sky={sky}>
       <Reveal i={0}>
         <p className="here-line fest-where">
-          <span>
-            Dates are worked out for <strong>{town}</strong>, from its own sunrise, sunset and moonrise. Some families and regions keep a
-            festival a day earlier or later; where they differ, follow your own tradition.
-          </span>{" "}
+          <span>{rich("fest.where", { town: <strong>{town}</strong> })}</span>{" "}
           <button type="button" className="v-link here-line__btn" aria-haspopup="dialog" onClick={() => setPlaceOpen(true)}>
-            Change<span className="here-sr"> the place the dates are for</span>
+            {t("c.change")}
+            <span className="here-sr">{t("fest.change.sr")}</span>
           </button>
         </p>
       </Reveal>
 
       <Reveal i={1}>
-        <div className="v-seg fest-seg" role="group" aria-label="What to show">
+        <div className="v-seg fest-seg" role="group" aria-label={t("fest.show")}>
           {FILTERS.map((x) => (
             <button key={x.id} type="button" aria-pressed={filter === x.id} onClick={() => setFilter(x.id)}>
-              {x.label}
+              {t(x.label)}
             </button>
           ))}
         </div>
@@ -368,7 +389,7 @@ export default function FestivalsScreen() {
       <Reveal i={2} className="fest-list">
         {ahead.pieces === 0 && !ahead.failed ? (
           <div className="v-sk" role="status" aria-busy="true">
-            <span className="v-sk__label">Reading the sky…</span>
+            <span className="v-sk__label">{t("c.reading")}</span>
             <div className="v-sk--card" aria-hidden="true">
               <i className="v-sk--line" style={{ "--w": "42%" } as React.CSSProperties} />
               <i className="v-sk--line" />
@@ -382,8 +403,8 @@ export default function FestivalsScreen() {
         ) : groups.length === 0 ? (
           <p className="v-card v-muted" role="status">
             {ahead.failed
-              ? "The calendar could not be read for this place."
-              : `${filterInfo?.none} in the next ${whole ? "twelve months" : "two months"}.`}
+              ? t("fest.failed")
+              : t(whole ? "fest.none.in12" : "fest.none.in2", { what: t(filterInfo?.none ?? "fest.none.all") })}
           </p>
         ) : (
           groups.map((g) => (
@@ -399,11 +420,11 @@ export default function FestivalsScreen() {
         )}
         {!whole && ahead.pieces > 0 && !ahead.failed ? (
           <button type="button" className="v-btn v-btn--ghost fest-moreBtn" onClick={() => setWhole(true)}>
-            Show the whole year ahead
+            {t("fest.whole")}
           </button>
         ) : whole && !done ? (
           <p className="v-small v-muted" role="status">
-            Reading the months further ahead…
+            {t("fest.further")}
           </p>
         ) : null}
       </Reveal>
@@ -411,31 +432,18 @@ export default function FestivalsScreen() {
       <details className="v-fold">
         <summary>
           <span>
-            How the days are worked out
-            <span className="v-fold__s">The Moon, the Sun and the rules of each festival</span>
+            {t("fest.how")}
+            <span className="v-fold__s">{t("fest.how.s")}</span>
           </span>
         </summary>
         <div className="v-fold__body fest-how">
-          <p>
-            A lunar festival is a certain lunar day (tithi) of a certain lunar month. The lunar day comes from the angle between the Moon
-            and the Sun; the month from the new moons and the Sun's sign. Both are worked out on this device.
-          </p>
-          <p>
-            Each festival then has its own part of the day: sunrise for most, midday for Rāma Navamī and Gaṇeśa Caturthī, dusk for Dīvālī,
-            midnight for Mahā Śivarātri and Janmāṣṭamī, moonrise for Karvā Cauth. The day whose sunrise, midday, dusk or midnight the lunar
-            day covers in {town} is the day shown. Open any row to see the exact times.
-          </p>
-          <p>
-            In a year with a leap month (adhika māsa) the festivals wait for the true month; the monthly fasts carry on. Months here end at
-            the new moon, as in the south and west; the north names the dark fortnight by the next month, and the days are the same.
-          </p>
-          <p>
-            Printed calendars are made for one city and one tradition, so they can differ from this by a day, most often for Janmāṣṭamī,
-            Ekādaśī and Holī. Onam and festivals counted by the solar calendars of each region are not listed yet.
-          </p>
+          <p>{t("fest.how.1")}</p>
+          <p>{t("fest.how.2", { town })}</p>
+          <p>{t("fest.how.3")}</p>
+          <p>{t("fest.how.4")}</p>
         </div>
       </details>
-      <p className="v-foot">Worked out on this device from real astronomy, for reflection and planning. Nothing left it.</p>
+      <p className="v-foot">{t("fest.foot")}</p>
 
       <HereSheet open={placeOpen} onClose={() => setPlaceOpen(false)} profile={active} here={here} />
     </Page>

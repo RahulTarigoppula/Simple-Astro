@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // P-1 Zero leakage: a full session issues no request to any origin but our own.
 test("zero leakage across a full session", async ({ page, baseURL }) => {
-  test.setTimeout(150_000); // eight screens, two of them heavy, on the phone profile
+  test.setTimeout(360_000); // eight screens, two of them heavy, on the phone profile
   const own = new URL(baseURL ?? "http://localhost:4173/").origin;
   const foreign: string[] = [];
   page.on("request", (r) => {
@@ -41,6 +41,17 @@ test("zero leakage across a full session", async ({ page, baseURL }) => {
     "#/festivals",
     "#/family",
     `#/journal/${id}`,
+    "#/tools",
+    `#/ask/${id}`,
+    `#/timeline/${id}`,
+    `#/dosha/${id}`,
+    "#/occasion",
+    `#/names/${id}`,
+    `#/shortlist/${id}`,
+    `#/varsha/${id}`,
+    `#/alerts/${id}`,
+    `#/rectify/${id}`,
+    "#/transfer",
     `#/year/${id}`,
     `#/report/${id}`,
     `#/hast/${id}`,

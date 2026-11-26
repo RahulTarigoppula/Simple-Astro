@@ -4,7 +4,8 @@
 // Unset fields are 0 and am/pm is null; the flow refuses to go on until every one is filled.
 // Three pieces, so the When step and the review can each use what they need: DateFields, TimeFields, Readback.
 import { useEffect, useRef, useState } from "react";
-import { clockWords, daysInMonth, isValidCivil } from "../../engine/time";
+import { clockWords, daysInMonth, formatClock24, isValidCivil } from "../../engine/time";
+import { civilDate, type Lang, monthNames, timeWords, translate, useT } from "../../i18n";
 
 export const MONTH_NAMES = [
   "January",
@@ -56,18 +57,20 @@ export const dateFilled = (v: Pick<BirthFieldValues, "y" | "mo" | "d">): boolean
 export const timeFilled = (v: BirthFieldValues): boolean => hourOf(v) >= 0 && v.mi >= 0 && v.mi <= 59;
 
 /** What is still missing, in one short sentence, or null when the date and time are complete. */
-export function missingText(v: BirthFieldValues, timeUnknown: boolean): string | null {
-  if (!(v.d > 0) || !(v.mo > 0) || !(v.y > 0)) return "Fill in the date of birth.";
-  if (v.y < 1000) return "Fill in the date of birth."; // still typing the year
-  if (v.y < YEAR_MIN || v.y > YEAR_MAX) return `Years ${YEAR_MIN} to ${YEAR_MAX} only.`;
-  if (v.d > 31) return "Days 1 to 31 only.";
+export function missingText(v: BirthFieldValues, timeUnknown: boolean, lang: Lang = "en"): string | null {
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(lang, key, vars);
+  if (!(v.d > 0) || !(v.mo > 0) || !(v.y > 0)) return t("bf.m.date");
+  if (v.y < 1000) return t("bf.m.date"); // still typing the year
+  if (v.y < YEAR_MIN || v.y > YEAR_MAX) return t("bf.m.years", { min: YEAR_MIN, max: YEAR_MAX });
+  if (v.d > 31) return t("bf.m.days");
   if (!isValidCivil(v.y, v.mo, v.d, 0, 0)) {
     const n = daysInMonth(v.y, v.mo);
-    return n ? `${MONTH_NAMES[v.mo - 1]} ${v.y} has only ${n} days.` : "That date does not exist.";
+    const month = lang === "en" ? MONTH_NAMES[v.mo - 1] : monthNames(lang)[v.mo - 1];
+    return n ? t("bf.m.only", { month: month ?? "", year: v.y, n }) : t("bf.m.noDate");
   }
-  if (!timeUnknown && !(v.hour12 >= 1)) return "Pick the hour of birth.";
-  if (!timeUnknown && v.ampm === null) return "Was it am or pm? Tap one.";
-  if (!timeUnknown && !timeFilled(v)) return "Pick the time of birth.";
+  if (!timeUnknown && !(v.hour12 >= 1)) return t("bf.m.hour");
+  if (!timeUnknown && v.ampm === null) return t("bf.m.ampm");
+  if (!timeUnknown && !timeFilled(v)) return t("bf.m.time");
   return null;
 }
 
@@ -147,16 +150,19 @@ type Change = (patch: Partial<BirthFieldValues>) => void;
 
 /** Day, month by name, year. */
 export function DateFields({ y, mo, d, onChange }: Pick<BirthFieldValues, "y" | "mo" | "d"> & { onChange: Change }) {
+  const { t, lang } = useT();
+  // English keeps its own table (the tests pin those twelve words); the others come from the device's calendar data.
+  const months: readonly string[] = lang === "en" ? MONTH_NAMES : monthNames(lang);
   return (
     <fieldset className="bf-group">
-      <legend className="v-label">Date of birth</legend>
+      <legend className="v-label">{t("bf.date")}</legend>
       <div className="bf-row bf-row--date">
         <div className="bf-cell">
-          <label htmlFor="bf-day">Day</label>
+          <label htmlFor="bf-day">{t("bf.day")}</label>
           <NumberBox id="bf-day" value={d} max={31} placeholder="14" autoFocus onCommit={(n) => onChange({ d: n })} />
         </div>
         <div className="bf-cell">
-          <label htmlFor="bf-month">Month</label>
+          <label htmlFor="bf-month">{t("bf.month")}</label>
           <select
             id="bf-month"
             className="v-select bf-select"
@@ -165,9 +171,9 @@ export function DateFields({ y, mo, d, onChange }: Pick<BirthFieldValues, "y" | 
             onChange={(e) => onChange({ mo: Number(e.target.value) || 0 })}
           >
             <option value="" disabled>
-              Choose
+              {t("bf.choose")}
             </option>
-            {MONTH_NAMES.map((m, i) => (
+            {months.map((m, i) => (
               <option key={m} value={i + 1}>
                 {m}
               </option>
@@ -175,7 +181,7 @@ export function DateFields({ y, mo, d, onChange }: Pick<BirthFieldValues, "y" | 
           </select>
         </div>
         <div className="bf-cell">
-          <label htmlFor="bf-year">Year</label>
+          <label htmlFor="bf-year">{t("bf.year")}</label>
           <NumberBox id="bf-year" value={y} max={YEAR_MAX} placeholder="1994" onCommit={(n) => onChange({ y: n })} />
         </div>
       </div>
@@ -191,12 +197,13 @@ export function TimeFields({
   timeUnknown,
   onChange,
 }: Pick<BirthFieldValues, "hour12" | "ampm" | "mi"> & { timeUnknown: boolean; onChange: Change }) {
+  const { t } = useT();
   return (
     <fieldset className={`bf-group${timeUnknown ? " is-off" : ""}`} disabled={timeUnknown}>
-      <legend className="v-label">Time of birth</legend>
+      <legend className="v-label">{t("bf.time")}</legend>
       <div className="bf-row bf-row--time">
         <div className="bf-cell">
-          <label htmlFor="bf-hour">Hour</label>
+          <label htmlFor="bf-hour">{t("bf.hour")}</label>
           <select
             id="bf-hour"
             className="v-select bf-select"
@@ -215,7 +222,7 @@ export function TimeFields({
           </select>
         </div>
         <div className="bf-cell">
-          <label htmlFor="bf-minute">Minute</label>
+          <label htmlFor="bf-minute">{t("bf.minute")}</label>
           <select
             id="bf-minute"
             className="v-select bf-select"
@@ -232,14 +239,14 @@ export function TimeFields({
         </div>
         <div className="bf-cell">
           <span id="bf-ampm-l" className="bf-cell__l">
-            am or pm
+            {t("bf.ampm")}
           </span>
           <div className="v-seg bf-ampm" role="radiogroup" aria-labelledby="bf-ampm-l">
             <button type="button" role="radio" aria-checked={ampm === "am"} onClick={() => onChange({ ampm: "am" })}>
-              am
+              {t("bf.am")}
             </button>
             <button type="button" role="radio" aria-checked={ampm === "pm"} onClick={() => onChange({ ampm: "pm" })}>
-              pm
+              {t("bf.pm")}
             </button>
           </div>
         </div>
@@ -272,13 +279,25 @@ export function Readback({
   /** Say the day of the week before the date. */
   weekday?: boolean;
 }) {
+  const { t, lang } = useT();
   const v: BirthFieldValues = { y, mo, d, hour12, ampm, mi };
   const h = hourOf(v);
-  const missing = missingText(v, timeUnknown);
+  const missing = missingText(v, timeUnknown, lang);
   const pristine = missing !== null && !urgent && nothingEntered(v, timeUnknown);
   const warn = missing !== null && (urgent === true || enteredWrong(v));
-  const dateText = dateFilled(v) ? `${weekday ? `${weekdayOf(y, mo, d)} ` : ""}${d} ${MONTH_NAMES[mo - 1]} ${y}` : "";
-  const timeText = timeUnknown ? "time of birth not known, noon is used" : h >= 0 ? clockWords(h, mi) : "";
+  // The read-back is the guard against a wrong am/pm: the part of the day is said in words, then the 24-hour clock.
+  const dateText = !dateFilled(v)
+    ? ""
+    : lang === "en"
+      ? `${weekday ? `${weekdayOf(y, mo, d)} ` : ""}${d} ${MONTH_NAMES[mo - 1]} ${y}`
+      : civilDate(lang, y, mo, d, { ...(weekday ? { weekday: "long" as const } : {}), day: "numeric", month: "long", year: "numeric" });
+  const timeText = timeUnknown
+    ? t("bf.noTime")
+    : h < 0
+      ? ""
+      : lang === "en"
+        ? clockWords(h, mi)
+        : `${timeWords(lang, h, mi)} (${formatClock24(h, mi)})`;
   return (
     <p
       className={`bf-read${warn ? " is-missing" : missing ? " is-hint" : ""}${missing && urgent ? " is-urgent" : ""}`}
@@ -287,7 +306,7 @@ export function Readback({
       data-testid="birth-readback"
     >
       {missing ? (
-        <span>{pristine ? READBACK_HINT : missing}</span>
+        <span>{pristine ? t("bf.hint") : missing}</span>
       ) : (
         <>
           {lead ? `${lead} ` : null}

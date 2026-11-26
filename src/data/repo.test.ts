@@ -13,6 +13,7 @@ import {
   castPatri,
   clearPatriCache,
   deleteJournalEntry,
+  deleteLifeEvent,
   deletePalmCapture,
   deleteProfile,
   getBlob,
@@ -24,10 +25,12 @@ import {
   getSettings,
   isPatriStale,
   listJournal,
+  listLifeEvents,
   mergeSettings,
   patriCacheKeys,
   putPlaceCache,
   saveJournalEntry,
+  saveLifeEvent,
   saveMilan,
   savePalmCapture,
   saveReading,
@@ -45,12 +48,12 @@ beforeEach(async () => {
 });
 
 describe("db schema", () => {
-  it("opens version 2 with the §5 tables plus journal (places keyed by query name)", async () => {
+  it("opens version 3 with the §5 tables plus journal and events (places keyed by query name)", async () => {
     await db.open();
-    expect(db.verno).toBe(2);
-    expect(SCHEMA_VERSION).toBe(2);
+    expect(db.verno).toBe(3);
+    expect(SCHEMA_VERSION).toBe(3);
     expect(db.tables.map((t) => t.name).sort()).toEqual(Object.keys(SCHEMA).sort());
-    expect(Object.keys(SCHEMA).sort()).toEqual([...Object.keys(SCHEMA_V1), "journal"].sort());
+    expect(Object.keys(SCHEMA).sort()).toEqual([...Object.keys(SCHEMA_V1), "journal", "events"].sort());
     expect(db.journal.schema.primKey.keyPath).toEqual(["profileId", "day"]);
     expect(db.patris.schema.primKey.keyPath).toEqual(["profileId", "presetHash"]);
     expect(db.milans.schema.primKey.keyPath).toEqual(["a", "b", "presetHash"]);
@@ -58,8 +61,8 @@ describe("db schema", () => {
   });
 });
 
-describe("migration 1 → 2", () => {
-  it("a version-1 database with people in it opens under version 2 with nothing lost", async () => {
+describe("migration 1 → current", () => {
+  it("a version-1 database with people in it opens under the current version with nothing lost", async () => {
     const name = "chowki-migration-1-2";
     await Dexie.delete(name);
     // The database exactly as builds before 4.0 created it.
@@ -87,7 +90,8 @@ describe("migration 1 → 2", () => {
     const v2 = new ChowkiDB(name);
     await v2.open();
     try {
-      expect(v2.verno).toBe(2);
+      expect(v2.verno).toBe(SCHEMA_VERSION);
+      expect(await v2.events.count()).toBe(0);
       for (const t of Object.keys(SCHEMA_V1)) {
         const rows = await v2.table(t).toArray();
         if (t === "blobs") {
@@ -115,6 +119,26 @@ describe("migration 1 → 2", () => {
       v2.close();
       await Dexie.delete(name);
     }
+  });
+});
+
+describe("life events", () => {
+  it("saves, edits, lists earliest first, and goes with the person", async () => {
+    await upsertProfile(makeProfile("p-1"));
+    const a = await saveLifeEvent({ profileId: "p-1", when: "2019-11", kind: "marriage", title: `  ${"y".repeat(200)} ` }, 10);
+    expect(a.title).toHaveLength(80);
+    await saveLifeEvent({ profileId: "p-1", when: "2012", kind: "study" }, 11);
+    await saveLifeEvent({ profileId: "p-1", when: "2021-03-04", kind: "move", title: "to Pune" }, 12);
+    expect((await listLifeEvents("p-1")).map((e) => e.when)).toEqual(["2012", "2019-11", "2021-03-04"]);
+    const b = await saveLifeEvent({ id: a.id, profileId: "p-1", when: "2019-12", kind: "marriage" }, 20);
+    expect(b).toMatchObject({ id: a.id, when: "2019-12", createdAt: 10, updatedAt: 20 });
+    expect(b.title).toBeUndefined();
+    await expect(saveLifeEvent({ profileId: "p-1", when: "Nov 2019", kind: "marriage" })).rejects.toThrow();
+    await expect(saveLifeEvent({ profileId: "nobody", when: "2019", kind: "work" })).rejects.toThrow();
+    await deleteLifeEvent(b.id);
+    expect(await db.events.count()).toBe(2);
+    await burnProfile("p-1");
+    expect(await db.events.count()).toBe(0);
   });
 });
 

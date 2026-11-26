@@ -1,0 +1,118 @@
+/* Read aloud: a round speaker button; while it reads, a ring that fills sentence by sentence and a
+   small caret beside it for the speed and Stop. Colours come from the tokens, so on a picture band
+   (.v-night) the same rules give the night values. */
+.v-read {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  vertical-align: middle;
+  border-radius: var(--radius-full);
+}
+/* set at the end of the line that follows it (a heading, the first paragraph of a card) */
+.v-read--float {
+  float: right;
+  margin: 0 0 6px 12px;
+}
+.v-read__btn {
+  position: relative;
+  flex: none;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.v-read[data-state="speaking"] .v-read__btn,
+.v-read[data-state="paused"] .v-read__btn {
+  color: var(--accent-text);
+}
+.v-band .v-read[data-state="speaking"] .v-read__btn,
+.v-band .v-read[data-state="paused"] .v-read__btn {
+  color: var(--ink);
+}
+.v-read__ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  opacity: 0;
+}
+.v-read[data-state="speaking"] .v-read__ring,
+.v-read[data-state="paused"] .v-read__ring {
+  opacity: 1;
+}
+.v-read__ring circle {
+  fill: none;
+  stroke-width: 2.5;
+  stroke: rgba(var(--tint), 0.16);
+}
+.v-read__ring circle + circle {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms var(--ease-out, ease-out);
+}
+.v-band .v-read__ring circle {
+  stroke: rgba(255, 255, 255, 0.22);
+}
+.v-band .v-read__ring circle + circle {
+  stroke: var(--accent-2);
+}
+.v-read[data-state="paused"] .v-read__ring circle + circle {
+  stroke-dasharray: 3 5;
+}
+.v-read__more {
+  flex: none;
+}
+
+/* the sheet: speed, Stop */
+.v-read-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px var(--page-pad, 20px) calc(12px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+.v-read-sheet__h {
+  margin: 0;
+  font: 540 1.5rem / 1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.v-read-sheet__speed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v-read-sheet__k {
+  font: 600 0.9375rem var(--font-body);
+}
+.v-read-sheet__speed .v-seg > button {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+.v-read-sheet__actions {
+  align-items: center;
+}
+.v-read-sheet__actions .v-btn {
+  flex: 1 1 auto;
+}
+.v-read-sheet__actions .v-btn--quiet {
+  flex: 0 0 auto;
+}
+.v-read-sheet__small {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-read__ring circle + circle {
+    transition: none;
+  }
+}
+@media print {
+  .v-read {
+    display: none;
+  }
+}

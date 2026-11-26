@@ -2,6 +2,8 @@
 // person on the right), an optional heading, then a single centred column of cards.
 import { Link, useNavigate } from "react-router";
 import { FindButton } from "../../features/find/FindButton";
+import { useT } from "../../i18n";
+import { PageNote, useEnglishOnly } from "../../i18n/routes";
 import { PersonChip } from "./PersonChip";
 import { Screen } from "./Screen";
 
@@ -65,8 +67,9 @@ export function ChevronRight({ size = 18 }: { size?: number }) {
 }
 
 export function Brand() {
+  const { t } = useT();
   return (
-    <Link to="/" className="v-brand" aria-label="Vyomaphala, home">
+    <Link to="/" className="v-brand" aria-label={t("c.brand")}>
       <span className="v-brand__mark" aria-hidden="true" />
       Vyomaphala
     </Link>
@@ -79,7 +82,7 @@ export function Page({
   title,
   lede,
   back,
-  backLabel = "Back",
+  backLabel: backLabelProp,
   noPerson,
   action,
   wide,
@@ -89,6 +92,18 @@ export function Page({
   children,
 }: PageProps) {
   const navigate = useNavigate();
+  const { t } = useT();
+  const backLabel = backLabelProp ?? t("c.back");
+  // A screen that is not translated yet stays wholly in English, says so once, and is marked as English.
+  const english = useEnglishOnly() !== null;
+  const inEnglish = (node: React.ReactNode) =>
+    english ? (
+      <div lang="en" style={{ display: "contents" }}>
+        {node}
+      </div>
+    ) : (
+      node
+    );
   const top = (
     <div className="v-top">
       <div className="v-top__left">
@@ -126,20 +141,25 @@ export function Page({
         <div className="v-band v-night" data-sky={sky}>
           <div className={`v-band__in${wide ? " v-band__in--wide" : ""}`}>
             {top}
-            {hero}
+            {inEnglish(hero)}
           </div>
         </div>
       ) : null}
       <div className={`v-page${wide ? " v-page--wide" : ""}${hero ? " v-page--under" : ""}`}>
         {hero ? null : top}
-        {title || eyebrow || lede ? (
-          <header className="v-head">
-            {eyebrow ? <p className="v-eyebrow">{eyebrow}</p> : null}
-            {title ? <h1 className="v-title">{title}</h1> : null}
-            {lede ? <p className="v-lede">{lede}</p> : null}
-          </header>
-        ) : null}
-        {children}
+        <PageNote />
+        {inEnglish(
+          <>
+            {title || eyebrow || lede ? (
+              <header className="v-head">
+                {eyebrow ? <p className="v-eyebrow">{eyebrow}</p> : null}
+                {title ? <h1 className="v-title">{title}</h1> : null}
+                {lede ? <p className="v-lede">{lede}</p> : null}
+              </header>
+            ) : null}
+            {children}
+          </>,
+        )}
       </div>
     </Screen>
   );

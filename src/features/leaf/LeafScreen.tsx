@@ -30,6 +30,8 @@ import { angasAt } from "../../engine/panchang";
 import { REFERENCE_PROFILE } from "../../engine/patri";
 import { checkLocalTime, formatOffset, jdTtFromUtcMs, resolveBirthMoment } from "../../engine/time";
 import type { BirthMoment, Place, Profile } from "../../engine/types";
+import { type Key, useT } from "../../i18n";
+import { nakL, rashiL } from "../../i18n/names";
 import { haptics } from "../../platform/haptics";
 import { play } from "../../platform/sound";
 import { countEvent } from "../../platform/stats";
@@ -151,42 +153,22 @@ function shownResults(q: string, found: Place[]): Place[] {
 }
 
 /** Two places with the same name in the same state can only be told apart by where they are. */
-const roughly = (p: Place) =>
-  `near ${Math.abs(p.lat).toFixed(1)}° ${p.lat >= 0 ? "N" : "S"}, ${Math.abs(p.lon).toFixed(1)}° ${p.lon >= 0 ? "E" : "W"}`;
+const roughly = (p: Place, t: (key: Key, vars?: Record<string, string | number>) => string) =>
+  t("leaf.near", {
+    lat: `${Math.abs(p.lat).toFixed(1)}° ${p.lat >= 0 ? "N" : "S"}`,
+    lon: `${Math.abs(p.lon).toFixed(1)}° ${p.lon >= 0 ? "E" : "W"}`,
+  });
 
 /** The steps. `you` is the wording for the very first person (nobody saved yet), `they` for everyone after. */
-const STEPS = [
-  {
-    label: "Who",
-    you: "What is your name?",
-    they: "What is their name?",
-    hint: "Everything you type stays on this device.",
-    go: "Next: birth date and time",
-  },
-  {
-    label: "When",
-    you: "When were you born?",
-    they: "When were they born?",
-    hint: "A wrong am/pm can change the birth star.",
-    go: "Next: birth place",
-  },
-  {
-    label: "Where",
-    you: "Where were you born?",
-    they: "Where were they born?",
-    hint: "Type the first letters of the town or city, then tap it in the list.",
-    go: "Next: check it",
-  },
-  { label: "Check", you: "Check and save", they: "Check and save", hint: "Read it back once. Nothing leaves this device.", go: "" },
-] as const;
+const STEPS: ReadonlyArray<{ label: Key; you: Key; they: Key; hint: Key; go: Key | null }> = [
+  { label: "leaf.s1.label", you: "leaf.s1.you", they: "leaf.s1.they", hint: "leaf.s1.hint", go: "leaf.s1.go" },
+  { label: "leaf.s2.label", you: "leaf.s2.you", they: "leaf.s2.they", hint: "leaf.s2.hint", go: "leaf.s2.go" },
+  { label: "leaf.s3.label", you: "leaf.s3.you", they: "leaf.s3.they", hint: "leaf.s3.hint", go: "leaf.s3.go" },
+  { label: "leaf.s4.label", you: "leaf.s4.q", they: "leaf.s4.q", hint: "leaf.s4.hint", go: null },
+];
+const FIRST_STEP = STEPS[0] as (typeof STEPS)[number];
 const LAST = STEPS.length - 1;
 const NAK_SPAN = 360 / 27;
-
-const TRADITION_NOTE: Record<Tradition, string> = {
-  north: "Sanskrit names and the diamond-shaped chart.",
-  telugu: "Telugu names beside the Sanskrit, and the square South Indian chart.",
-  tamil: "Tamil names beside the Sanskrit, and the square South Indian chart.",
-};
 
 /** What each history entry of the flow remembers: how many steps deep it is, and the step it came from. */
 interface Trail {
@@ -238,6 +220,8 @@ export default function LeafScreen() {
   const abort = useRef<AbortController | null>(null);
   const lastSign = useRef(-1);
   const body = useRef<HTMLFormElement>(null);
+  const { t, lang, rich } = useT();
+  const en = lang === "en";
 
   // Edit mode: load the person once (or the unsaved changes kept for them). Leaving an edit for
   // "Add a person" starts from that flow's own draft, or an empty one (both routes render this same
@@ -303,12 +287,12 @@ export default function LeafScreen() {
   // With the clock time unknown the chart is cast for 12:00 local.
   const effH = draft.timeUnknown ? 12 : hourOf(draft);
   const effMi = draft.timeUnknown ? 0 : draft.mi;
-  const missing = missingText(draft, draft.timeUnknown);
+  const missing = missingText(draft, draft.timeUnknown, lang);
 
   // Resolve the written moment: zone, offset and Julian Day are the contract with reality.
   const resolved = useMemo((): { m: BirthMoment | null; err: EngineError | null } => {
     if (missing) return { m: null, err: new EngineError("TIME_INVALID", missing) };
-    if (!draft.place) return { m: null, err: new EngineError("PLACE_MISSING", "Choose the place of birth.") };
+    if (!draft.place) return { m: null, err: new EngineError("PLACE_MISSING", t("leaf.p.choosePlace")) };
     try {
       const m = resolveBirthMoment({
         localY: draft.y,
@@ -323,7 +307,7 @@ export default function LeafScreen() {
     } catch (e) {
       return { m: null, err: e instanceof EngineError ? e : new EngineError("TIME_INVALID", String(e)) };
     }
-  }, [missing, draft.y, draft.mo, draft.d, effH, effMi, draft.place, offsetOverrideMin]);
+  }, [missing, draft.y, draft.mo, draft.d, effH, effMi, draft.place, offsetOverrideMin, t]);
 
   // The check card: Moon sign, birth star and rising sign for the moment as written.
   const check = useMemo(() => {
@@ -365,9 +349,9 @@ export default function LeafScreen() {
 
   const clockTrouble =
     resolved.err?.code === "TIME_AMBIGUOUS"
-      ? "This clock time happened twice here (the clocks went back). Open Advanced below, choose Manual and say which."
+      ? t("leaf.p.twice")
       : localStatus === "nonexistent" || (resolved.err?.code === "TIME_INVALID" && !missing && !!draft.place)
-        ? "This clock time did not exist here (a clock change skipped it). Open Advanced below and choose Manual."
+        ? t("leaf.p.skipped")
         : null;
   // Each new clock trouble opens the Advanced panel once, even if the person closed it before.
   const [advOpen, setAdvOpen] = useState(false);
@@ -380,20 +364,16 @@ export default function LeafScreen() {
   // ── The steps ──────────────────────────────────────────────────────────────
   // What stops each step, in plain words (null = the step is complete).
   const problems: Array<string | null> = [
-    draft.name.trim() ? null : "Type a name to go on.",
+    draft.name.trim() ? null : t("leaf.p.name"),
     missing,
-    !draft.place
-      ? "Pick the place of birth from the list."
-      : resolved.m
-        ? null
-        : (clockTrouble ?? resolved.err?.detail ?? "These birth details cannot be used yet."),
+    !draft.place ? t("leaf.p.place") : resolved.m ? null : (clockTrouble ?? resolved.err?.detail ?? t("leaf.p.cannotUse")),
   ];
   const firstBad = problems.findIndex((p) => p !== null);
   const reach = firstBad === -1 ? LAST : firstBad; // the furthest step that may be opened
   const asked = Number(params.get("step"));
   const wanted = Number.isInteger(asked) && asked >= 1 && asked <= STEPS.length ? asked - 1 : id || wantsExample ? LAST : 0;
   const step = Math.min(wanted, reach);
-  const problem = step < LAST ? (problems[step] ?? null) : resolved.m ? null : (problems[2] ?? "These birth details cannot be saved yet.");
+  const problem = step < LAST ? (problems[step] ?? null) : resolved.m ? null : (problems[2] ?? t("leaf.p.cannotSave"));
   const shownProblem = tried ? problem : null; // said only after Next was pressed, beside the field it is about
   const trail = (location.state ?? {}) as Trail;
   const depth = trail.depth ?? 0;
@@ -503,13 +483,13 @@ export default function LeafScreen() {
     if (!resolved.m) {
       setTried(true);
       play("dull");
-      toast(problem ?? "These birth details cannot be saved yet.", "danger");
+      toast(problem ?? t("leaf.p.cannotSave"), "danger");
       return;
     }
     if (saving.current) return;
     saving.current = true;
     const now = Date.now();
-    const name = draft.name.trim() || "Unnamed";
+    const name = draft.name.trim() || t("leaf.unnamed");
     const profile: Profile = {
       id: editing?.id ?? crypto.randomUUID(),
       name,
@@ -525,14 +505,14 @@ export default function LeafScreen() {
       await saveSettings({ activeProfileId: profile.id }).catch(() => undefined); // the person is saved either way
       play("thunk");
       haptics.impact("medium");
-      toast(`Saved ${name}. Their birth chart is ready.`);
+      toast(t("leaf.toast.saved", { name }));
       countEvent(editing ? "person-edited" : "person-added");
       clearDraft(key);
       setLeaving(`/patri/${profile.id}`); // stays "saving": this screen is on its way out
       if (depth > 0) navigate(-depth);
     } catch (e) {
       saving.current = false;
-      toast(`Could not save: ${e instanceof Error ? e.message : String(e)}`, "danger");
+      toast(t("leaf.toast.fail", { message: e instanceof Error ? e.message : String(e) }), "danger");
     }
   };
 
@@ -560,7 +540,7 @@ export default function LeafScreen() {
     } catch (e) {
       setOnline("failed");
       openManual();
-      toast(e instanceof NetError ? "No connection. Type the coordinates instead." : "Not found; you can type the coordinates.", "warn");
+      toast(e instanceof NetError ? t("leaf.toast.noNet") : t("leaf.toast.notFound"), "warn");
     }
   };
 
@@ -604,17 +584,20 @@ export default function LeafScreen() {
   const offSign = draft.manualOffsetMin < 0 ? -1 : 1;
   const offAbs = Math.abs(draft.manualOffsetMin);
   const strip = resolved.m;
-  const title = id ? "Edit person" : "Add a person";
-  const now = STEPS[step] ?? STEPS[0];
-  const saveLabel = id ? "Save changes" : first ? "Save and see my chart" : "Save and see the chart";
+  const title = id ? t("leaf.title.edit") : t("leaf.title.add");
+  const now = STEPS[step] ?? FIRST_STEP;
+  const saveLabel = id ? t("leaf.save.edit") : first ? t("leaf.save.me") : t("leaf.save.them");
+  // The sign and star names on the last step: the family's tradition in English, the reader's own script otherwise.
+  const rashiShown = (sign: number) => (en ? rashiBoth(sign, tradition) : rashiL(lang, sign, rashiBoth(sign, tradition)));
+  const nakShown = (i: number) => (en ? nakBoth(i, tradition) : nakL(lang, i, nakBoth(i, tradition)));
 
   if (id && editing === null) {
     return (
-      <Page label="Person not found" title="Person not found" back noPerson>
+      <Page label={t("leaf.notFound")} title={t("leaf.notFound")} back noPerson>
         <div className="v-card v-empty">
-          <p>This person is not saved on this device.</p>
+          <p>{t("leaf.notFound.p")}</p>
           <Link className="v-btn" to="/circle">
-            See your people
+            {t("leaf.seePeople")}
           </Link>
         </div>
       </Page>
@@ -624,7 +607,7 @@ export default function LeafScreen() {
     return (
       <Page label={title} title={title} back noPerson>
         <div className="v-skel" role="status">
-          {leaving ? "Saved. Opening the chart…" : "Opening…"}
+          {leaving ? t("leaf.saved.opening") : t("c.opening")}
         </div>
       </Page>
     );
@@ -632,7 +615,7 @@ export default function LeafScreen() {
 
   /** Zone, clock offset, Julian Day and rising sign as worked out: the technical read-back. */
   const stripEl = (
-    <div className="engraved leaf-strip" role="status" aria-label="Time zone, clock offset, Julian Day and rising sign, worked out">
+    <div className="engraved leaf-strip" role="status" aria-label={t("leaf.strip.aria")}>
       {strip ? (
         <>
           <b>{strip.zone.toUpperCase()}</b>
@@ -641,7 +624,7 @@ export default function LeafScreen() {
           </span>
           <span>
             {formatOffset(strip.offsetMin)}
-            {strip.offsetSource === "override" ? " (manual)" : ""}
+            {strip.offsetSource === "override" ? t("leaf.strip.manual") : ""}
           </span>
           <span className="sep" aria-hidden="true">
             ·
@@ -660,7 +643,7 @@ export default function LeafScreen() {
           </span>
         </>
       ) : (
-        <span>{resolved.err?.code === "TIME_AMBIGUOUS" ? "THE CLOCK NEEDS THE OFFSET" : "WAITING FOR THE DETAILS"}</span>
+        <span>{resolved.err?.code === "TIME_AMBIGUOUS" ? t("leaf.strip.needsOffset") : t("leaf.strip.waiting")}</span>
       )}
     </div>
   );
@@ -671,17 +654,17 @@ export default function LeafScreen() {
         <div className="leaf-head__row">
           <h1 className="leaf-kicker">{title}</h1>
           <p className="leaf-steps__now" aria-live="polite">
-            Step {step + 1} of {STEPS.length}
+            {t("leaf.step", { n: step + 1, total: STEPS.length })}
           </p>
         </div>
-        <nav className="leaf-steps" aria-label="Steps">
+        <nav className="leaf-steps" aria-label={t("leaf.steps")}>
           <ol>
             {STEPS.map((s, i) => (
               <li key={s.label}>
                 <button
                   type="button"
                   className={i < step ? "is-done" : undefined}
-                  aria-label={`Step ${i + 1}: ${s.label}`}
+                  aria-label={t("leaf.step.aria", { n: i + 1, label: t(s.label) })}
                   aria-current={i === step ? "step" : undefined}
                   disabled={i > reach}
                   onClick={() => goTo(i)}
@@ -713,10 +696,10 @@ export default function LeafScreen() {
         >
           <div className="leaf-ask-head">
             <h2 className="v-title leaf-q" id="leaf-q" tabIndex={-1} data-autofocus={step === LAST ? "" : undefined}>
-              {first ? now.you : now.they}
+              {first ? t(now.you) : t(now.they)}
             </h2>
             <p className="v-lede" id={step === 2 ? "leaf-place-hint" : "leaf-hint"}>
-              {now.hint}
+              {t(now.hint)}
             </p>
           </div>
 
@@ -724,22 +707,22 @@ export default function LeafScreen() {
             <>
               {restored && !id ? (
                 <div className="v-note leaf-kept" role="status">
-                  <span>Carrying on where you left off.</span>
+                  <span>{t("leaf.kept")}</span>
                   <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={startAgain}>
-                    Start again
+                    {t("leaf.startAgain")}
                   </button>
                 </div>
               ) : null}
               <div className="v-field">
                 <label className="vh" htmlFor="leaf-name">
-                  Name
+                  {t("leaf.name")}
                 </label>
                 <input
                   id="leaf-name"
                   className="v-input leaf-name"
                   type="text"
                   value={draft.name}
-                  placeholder="For example, Rahul"
+                  placeholder={t("leaf.name.ph")}
                   spellCheck={false}
                   autoComplete="off"
                   autoCapitalize="words"
@@ -758,9 +741,9 @@ export default function LeafScreen() {
               </div>
               {!id && (restored || (!draft.name && !draft.d && !draft.place)) ? (
                 <div className="leaf-example">
-                  <span className="v-muted">Just looking around?</span>
+                  <span className="v-muted">{t("leaf.looking")}</span>
                   <button type="button" className="v-link" onClick={fillExample}>
-                    Fill in an example (Rahul, 14 Mar 1994)
+                    {t("leaf.example")}
                   </button>
                 </div>
               ) : null}
@@ -783,12 +766,11 @@ export default function LeafScreen() {
                     play("tick");
                   }}
                 >
-                  <span className="leaf-switch__t">I don't know the time</span>
+                  <span className="leaf-switch__t">{t("leaf.unknown")}</span>
                   <span className="leaf-switch__knob" aria-hidden="true" />
                 </button>
                 <p className="v-hint" id="leaf-unknown-s">
-                  That is fine. The Moon sign and birth star usually still work; only the rising sign needs the time.{" "}
-                  <InfoDot id="unknown-time" />
+                  {t("leaf.unknown.s")} <InfoDot id="unknown-time" />
                 </p>
               </div>
               <Readback
@@ -808,14 +790,14 @@ export default function LeafScreen() {
             <>
               <div className="v-field">
                 <label className="vh" htmlFor="leaf-place">
-                  Place of birth
+                  {t("leaf.place")}
                 </label>
                 <input
                   id="leaf-place"
                   className="v-input"
                   type="search"
                   value={query}
-                  placeholder={draft.place ? "Search to change the place…" : "Town or city"}
+                  placeholder={draft.place ? t("leaf.place.ph.change") : t("leaf.place.ph")}
                   spellCheck={false}
                   autoComplete="off"
                   enterKeyHint="search"
@@ -833,11 +815,11 @@ export default function LeafScreen() {
                 />
               </div>
               {results.length ? (
-                <ul className="v-list leaf-results" aria-label="Places found">
+                <ul className="v-list leaf-results" aria-label={t("leaf.found")}>
                   {results.map((p) => {
                     const region = placeRegion(p);
                     const twin = results.some((o) => o !== p && o.name === p.name && placeRegion(o) === region);
-                    const sub = [region, twin ? roughly(p) : ""].filter(Boolean).join(" · ");
+                    const sub = [region, twin ? roughly(p, t) : ""].filter(Boolean).join(" · ");
                     return (
                       <li key={`${p.geonameId ?? ""}-${p.lat}-${p.lon}`}>
                         <button type="button" className="v-row" onClick={() => choosePlace(p)}>
@@ -853,7 +835,7 @@ export default function LeafScreen() {
               ) : null}
               {query.trim().length >= 2 && results.length === 0 ? (
                 <div className="leaf-online">
-                  <p role="status">{gazReady ? "Not in the built-in list." : "Loading places…"}</p>
+                  <p role="status">{gazReady ? t("leaf.notInList") : t("leaf.loadingPlaces")}</p>
                   <div className="v-actions">
                     <button
                       type="button"
@@ -861,10 +843,10 @@ export default function LeafScreen() {
                       disabled={online === "busy"}
                       onClick={() => void goOnline()}
                     >
-                      {online === "busy" ? "Searching…" : "Search online"}
+                      {online === "busy" ? t("leaf.searching") : t("leaf.searchOnline")}
                     </button>
                     <button type="button" className="v-btn v-btn--quiet v-btn--sm" onClick={openManual}>
-                      Type coordinates
+                      {t("leaf.typeCoords")}
                     </button>
                   </div>
                 </div>
@@ -886,7 +868,7 @@ export default function LeafScreen() {
                     </span>
                   </>
                 ) : (
-                  <span>{tried ? "Not chosen yet. Pick the place of birth from the list." : "The place you pick will show here."}</span>
+                  <span>{tried ? t("leaf.notChosen") : t("leaf.willShow")}</span>
                 )}
               </div>
 
@@ -899,29 +881,21 @@ export default function LeafScreen() {
                   {shownProblem}
                 </p>
               ) : null}
-              {draft.override !== "none" ? (
-                <p className="v-note v-note--warn">
-                  You set the clock offset by hand. The chart will show "(manual)" next to the time zone.
-                </p>
-              ) : null}
+              {draft.override !== "none" ? <p className="v-note v-note--warn">{t("leaf.manualNote")}</p> : null}
 
               <details className="v-fold" open={draft.override !== "none" || advOpen} onToggle={(e) => setAdvOpen(e.currentTarget.open)}>
                 <summary>
                   <span>
-                    Advanced
-                    <span className="v-fold__s">Clock offset, coordinates and calculation. Rarely needed.</span>
+                    {t("leaf.adv")}
+                    <span className="v-fold__s">{t("leaf.adv.s")}</span>
                   </span>
                 </summary>
                 <div className="v-fold__body">
                   <div className="v-field">
                     <span className="v-label" id="leaf-off-l">
-                      Clock offset <InfoDot id="timezone" />
+                      {t("leaf.offset")} <InfoDot id="timezone" />
                     </span>
-                    <span className="v-hint">
-                      {pre1955India
-                        ? "Before 1955 some Indian births used Bombay Time (+04:51). Leave on automatic unless you know the clock used."
-                        : "Worked out automatically from the time-zone database (tzdb). Leave it unless you know better."}
-                    </span>
+                    <span className="v-hint">{pre1955India ? t("leaf.offset.pre1955") : t("leaf.offset.auto")}</span>
                     <div className="v-seg leaf-seg" role="radiogroup" aria-labelledby="leaf-off-l">
                       {(["none", "bombay", "manual"] as const).map((o) => (
                         <button
@@ -935,17 +909,17 @@ export default function LeafScreen() {
                               : set("override", o)
                           }
                         >
-                          {o === "none" ? "Automatic" : o === "bombay" ? "Bombay +04:51" : "Manual"}
+                          {t(`leaf.off.${o}`)}
                         </button>
                       ))}
                     </div>
                   </div>
                   {draft.override === "manual" ? (
                     <fieldset className="bf-group">
-                      <legend className="v-label">Manual UTC offset</legend>
+                      <legend className="v-label">{t("leaf.off.legend")}</legend>
                       <div className="bf-row bf-row--pair">
                         <div className="bf-cell">
-                          <label htmlFor="leaf-off-h">Offset hours</label>
+                          <label htmlFor="leaf-off-h">{t("leaf.off.h")}</label>
                           <select
                             id="leaf-off-h"
                             className="v-select bf-select"
@@ -964,7 +938,7 @@ export default function LeafScreen() {
                           </select>
                         </div>
                         <div className="bf-cell">
-                          <label htmlFor="leaf-off-m">Offset minutes</label>
+                          <label htmlFor="leaf-off-m">{t("leaf.off.m")}</label>
                           <select
                             id="leaf-off-m"
                             className="v-select bf-select"
@@ -983,9 +957,9 @@ export default function LeafScreen() {
                   ) : null}
 
                   <div className="v-field">
-                    <span className="v-label">Coordinates</span>
-                    <span className="v-hint">For a village that is not in the list, type its latitude and longitude.</span>
-                    {draft.place ? <span className="leaf-ll">Now: {latLon(draft.place)}</span> : null}
+                    <span className="v-label">{t("leaf.coords")}</span>
+                    <span className="v-hint">{t("leaf.coords.hint")}</span>
+                    {draft.place ? <span className="leaf-ll">{t("leaf.coords.now", { ll: latLon(draft.place) })}</span> : null}
                     {manual ? (
                       <ManualPlace
                         initial={draft.place ?? SKY_FALLBACK}
@@ -997,19 +971,19 @@ export default function LeafScreen() {
                     ) : (
                       <div>
                         <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => setManual(true)}>
-                          Type coordinates by hand
+                          {t("leaf.coords.byHand")}
                         </button>
                       </div>
                     )}
                   </div>
 
                   <div className="v-field">
-                    <span className="v-label">Worked out</span>
+                    <span className="v-label">{t("leaf.worked")}</span>
                     {stripEl}
                   </div>
                   <div className="v-field">
                     <span className="v-label">
-                      Ayanāṃśa <InfoDot id="ayanamsha" />
+                      {t("alm.f.ayanamsa")} <InfoDot id="ayanamsha" />
                     </span>
                     <span className="v-hint">
                       Lahiri (
@@ -1020,7 +994,7 @@ export default function LeafScreen() {
                           : "Drik-compatible"}
                       ) · node: {settings.preset.node}.{" "}
                       <Link className="leaf-inline" to="/drawer">
-                        Change in Settings
+                        {t("leaf.changeInSettings")}
                       </Link>
                     </span>
                   </div>
@@ -1033,17 +1007,17 @@ export default function LeafScreen() {
             <>
               {isExample ? (
                 <div className="v-note leaf-kept" role="note">
-                  <span>This is an example person, so you can look around.</span>
+                  <span>{t("leaf.exampleNote")}</span>
                   <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={enterOwn}>
-                    Use my own details
+                    {t("leaf.useOwn")}
                   </button>
                 </div>
               ) : null}
-              <ul className="v-card v-card--flush leaf-review" aria-label="What was entered">
+              <ul className="v-card v-card--flush leaf-review" aria-label={t("leaf.entered")}>
                 <li>
                   <p className="leaf-review__name">{draft.name.trim()}</p>
-                  <button type="button" className="v-btn v-btn--quiet v-btn--sm" aria-label="Change the name" onClick={() => goTo(0)}>
-                    Edit
+                  <button type="button" className="v-btn v-btn--quiet v-btn--sm" aria-label={t("leaf.change.name")} onClick={() => goTo(0)}>
+                    {t("c.edit")}
                   </button>
                 </li>
                 <li>
@@ -1055,30 +1029,22 @@ export default function LeafScreen() {
                     ampm={draft.ampm}
                     mi={draft.mi}
                     timeUnknown={draft.timeUnknown}
-                    lead="Born"
+                    lead={t("leaf.born")}
                     weekday
                   />
-                  <button
-                    type="button"
-                    className="v-btn v-btn--quiet v-btn--sm"
-                    aria-label="Change the date and time"
-                    onClick={() => goTo(1)}
-                  >
-                    Edit
+                  <button type="button" className="v-btn v-btn--quiet v-btn--sm" aria-label={t("leaf.change.when")} onClick={() => goTo(1)}>
+                    {t("c.edit")}
                   </button>
                 </li>
                 <li>
-                  <p>
-                    {draft.place ? (
-                      <>
-                        in <b>{placeLabel(draft.place)}</b>
-                      </>
-                    ) : (
-                      "Place not chosen yet"
-                    )}
-                  </p>
-                  <button type="button" className="v-btn v-btn--quiet v-btn--sm" aria-label="Change the place" onClick={() => goTo(2)}>
-                    Edit
+                  <p>{draft.place ? rich("leaf.in", { place: <b>{placeLabel(draft.place)}</b> }) : t("leaf.noPlace")}</p>
+                  <button
+                    type="button"
+                    className="v-btn v-btn--quiet v-btn--sm"
+                    aria-label={t("leaf.change.place")}
+                    onClick={() => goTo(2)}
+                  >
+                    {t("c.edit")}
                   </button>
                 </li>
               </ul>
@@ -1089,15 +1055,19 @@ export default function LeafScreen() {
                     centre={check.moonSid}
                     from={check.nak * NAK_SPAN}
                     span={NAK_SPAN}
-                    bodies={[{ id: "MO", lon: check.moonSid, name: "The Moon" }]}
+                    bodies={[{ id: "MO", lon: check.moonSid, name: t("leaf.sky.moon") }]}
                     elong={check.elong}
-                    label={`The Moon at this birth, among the real stars of ${NAKSHATRA_NAMES[check.nak]}, in ${SIGN_WESTERN[check.moonSign]}`}
+                    label={t("leaf.sky.aria", {
+                      star: nakL(lang, check.nak, NAKSHATRA_NAMES[check.nak] ?? ""),
+                      sign: rashiL(lang, check.moonSign, SIGN_WESTERN[check.moonSign] ?? ""),
+                    })}
                   />
                   <figcaption>
-                    <span className="leaf-sky__k">Born under</span>
-                    <span className="leaf-sky__v">{nakBoth(check.nak, tradition)}</span>
+                    <span className="leaf-sky__k">{t("leaf.sky.under")}</span>
+                    <span className="leaf-sky__v">{nakShown(check.nak)}</span>
                     <span className="leaf-sky__s">
-                      Moon in {SIGN_WESTERN[check.moonSign]} · the real sky at that moment{draft.timeUnknown ? " (noon)" : ""}
+                      {t("leaf.sky.s", { sign: rashiL(lang, check.moonSign, SIGN_WESTERN[check.moonSign] ?? "") })}
+                      {draft.timeUnknown ? t("leaf.sky.noon") : ""}
                     </span>
                   </figcaption>
                 </figure>
@@ -1105,42 +1075,38 @@ export default function LeafScreen() {
 
               <section className={`leaf-check${check ? "" : " is-waiting"}`} aria-labelledby="leaf-check-h" aria-live="polite">
                 <div className="v-sec">
-                  <h3 id="leaf-check-h">Check before you save</h3>
+                  <h3 id="leaf-check-h">{t("leaf.check.h")}</h3>
                 </div>
                 {check ? (
                   <>
                     <dl className="v-card leaf-check__grid">
                       <div>
-                        <dt>Moon sign (rāśi)</dt>
+                        <dt>{t("leaf.check.moon")}</dt>
                         <dd>
-                          {rashiBoth(check.moonSign, tradition)}
-                          <small>{SIGN_WESTERN[check.moonSign]}</small>
+                          {rashiShown(check.moonSign)}
+                          {en ? <small>{SIGN_WESTERN[check.moonSign]}</small> : null}
                         </dd>
                       </div>
                       <div>
-                        <dt>Birth star (nakṣatra)</dt>
+                        <dt>{t("leaf.check.star")}</dt>
                         <dd>
-                          {nakBoth(check.nak, tradition)}
-                          <small>Quarter (pada) {check.pada}</small>
+                          {nakShown(check.nak)}
+                          <small>{t("leaf.check.pada", { n: check.pada })}</small>
                         </dd>
                       </div>
                       <div>
-                        <dt>Rising sign (lagna)</dt>
+                        <dt>{t("leaf.check.lagna")}</dt>
                         <dd>
-                          {draft.timeUnknown ? "needs the time" : rashiBoth(check.lagnaSign, tradition)}
-                          {draft.timeUnknown ? null : <small>{SIGN_WESTERN[check.lagnaSign]}</small>}
+                          {draft.timeUnknown ? t("leaf.check.needsTime") : rashiShown(check.lagnaSign)}
+                          {draft.timeUnknown || !en ? null : <small>{SIGN_WESTERN[check.lagnaSign]}</small>}
                         </dd>
                       </div>
                     </dl>
-                    <p className="leaf-check__p">
-                      If this is not what the family knows, the usual culprits are am/pm, the day, or the town. Tap Edit above and watch
-                      this update.
-                    </p>
+                    <p className="leaf-check__p">{t("leaf.check.p")}</p>
                   </>
                 ) : (
                   <p className="v-card leaf-check__p">
-                    {problem ?? "These details could not be worked out."} Your Moon sign, birth star and rising sign appear here as soon as
-                    they can be worked out.
+                    {problem ?? t("leaf.check.fail")} {t("leaf.check.wait")}
                   </p>
                 )}
               </section>
@@ -1150,18 +1116,12 @@ export default function LeafScreen() {
                   {clockTrouble}
                 </p>
               ) : null}
-              {draft.timeUnknown ? (
-                <p className="v-note">The time of birth is not known, so noon is used and the rising sign is left out.</p>
-              ) : null}
-              {draft.override !== "none" ? (
-                <p className="v-note v-note--warn">
-                  You set the clock offset by hand. The chart will show "(manual)" next to the time zone.
-                </p>
-              ) : null}
+              {draft.timeUnknown ? <p className="v-note">{t("leaf.noonNote")}</p> : null}
+              {draft.override !== "none" ? <p className="v-note v-note--warn">{t("leaf.manualNote")}</p> : null}
 
               <div className="v-field leaf-trad">
                 <span className="v-label" id="leaf-trad-l">
-                  Names and chart style <span className="leaf-label-s">the family's tradition</span>
+                  {t("leaf.trad")} <span className="leaf-label-s">{t("leaf.trad.s")}</span>
                 </span>
                 <div className="v-seg leaf-seg" role="radiogroup" aria-labelledby="leaf-trad-l" aria-describedby="leaf-trad-s">
                   {(Object.keys(TRADITION_LABEL) as Tradition[]).map((k) => (
@@ -1172,26 +1132,26 @@ export default function LeafScreen() {
                       aria-checked={tradition === k}
                       onClick={() => patch({ tradition: k, traditionSet: true })}
                     >
-                      {TRADITION_LABEL[k]}
+                      {t(`leaf.trad.${k}`)}
                     </button>
                   ))}
                 </div>
                 <span className="v-hint" id="leaf-trad-s" aria-live="polite">
-                  {TRADITION_NOTE[tradition]} The calculation is the same for all three.
+                  {t(`leaf.trad.n.${tradition}`)} {t("leaf.trad.same")}
                 </span>
               </div>
 
               <details className="v-fold">
                 <summary>
                   <span>
-                    More options
-                    <span className="v-fold__s">Writing hand for the palm reading, and the technical details.</span>
+                    {t("leaf.more")}
+                    <span className="v-fold__s">{t("leaf.more.s")}</span>
                   </span>
                 </summary>
                 <div className="v-fold__body">
                   <div className="v-field">
                     <span className="v-label" id="leaf-hand-l">
-                      Writing hand <span className="leaf-label-s">for the palm reading</span>
+                      {t("leaf.hand")} <span className="leaf-label-s">{t("leaf.hand.s")}</span>
                     </span>
                     <div className="v-seg leaf-seg" role="radiogroup" aria-labelledby="leaf-hand-l">
                       {(["right", "left"] as const).map((h) => (
@@ -1202,15 +1162,15 @@ export default function LeafScreen() {
                           aria-checked={draft.handedness === h}
                           onClick={() => set("handedness", h)}
                         >
-                          {h === "right" ? "Right" : "Left"}
+                          {h === "right" ? t("leaf.hand.right") : t("leaf.hand.left")}
                         </button>
                       ))}
                     </div>
                   </div>
                   <div className="v-field">
-                    <span className="v-label">Worked out</span>
+                    <span className="v-label">{t("leaf.worked")}</span>
                     {stripEl}
-                    {draft.place ? <p className="leaf-ll leaf-coords">Coordinates: {latLon(draft.place)}</p> : null}
+                    {draft.place ? <p className="leaf-ll leaf-coords">{t("leaf.coordsOf", { ll: latLon(draft.place) })}</p> : null}
                   </div>
                 </div>
               </details>
@@ -1223,7 +1183,7 @@ export default function LeafScreen() {
           <div className="leaf-foot__row">
             {step > 0 ? (
               <button type="button" className="v-btn v-btn--ghost" onClick={back}>
-                Back
+                {t("c.back")}
               </button>
             ) : null}
             {step === LAST ? (
@@ -1232,20 +1192,17 @@ export default function LeafScreen() {
               </button>
             ) : (
               <button type="submit" className="v-btn leaf-foot__go">
-                {fromReview ? "Done: check again" : now.go}
+                {fromReview ? t("leaf.done") : now.go ? t(now.go) : ""}
               </button>
             )}
           </div>
         </div>
       </form>
 
-      <Sheet open={online === "asking"} onClose={() => setOnline("idle")} label="Search online?">
+      <Sheet open={online === "asking"} onClose={() => setOnline("idle")} label={t("leaf.online.q")}>
         <div className="leaf-ask">
-          <h2>Search online?</h2>
-          <p>
-            Vyomaphala works offline. To look up “{query.trim()}”, only the place name would be sent to Open-Meteo’s geocoder (and, if that
-            finds nothing, to OpenStreetMap Nominatim). No birth details, no names of people. You will be asked once.
-          </p>
+          <h2>{t("leaf.online.q")}</h2>
+          <p>{t("leaf.online.p", { q: query.trim() })}</p>
           <div className="v-actions">
             <button
               type="button"
@@ -1257,10 +1214,10 @@ export default function LeafScreen() {
                 });
               }}
             >
-              Allow and search
+              {t("leaf.online.allow")}
             </button>
             <button type="button" className="v-btn v-btn--ghost" onClick={() => setOnline("idle")}>
-              Stay offline
+              {t("leaf.online.stay")}
             </button>
           </div>
         </div>
@@ -1273,6 +1230,7 @@ function ManualPlace({ initial, onSet }: { initial: Place; onSet: (p: Place) => 
   const [lat, setLat] = useState(String(initial.lat));
   const [lon, setLon] = useState(String(initial.lon));
   const [name, setName] = useState("");
+  const { t } = useT();
   const la = Number(lat);
   const lo = Number(lon);
   const ok =
@@ -1288,22 +1246,22 @@ function ManualPlace({ initial, onSet }: { initial: Place; onSet: (p: Place) => 
   };
   return (
     <fieldset className="bf-group leaf-manual">
-      <legend className="v-label">Manual coordinates</legend>
+      <legend className="v-label">{t("leaf.man.legend")}</legend>
       <div className="bf-cell">
-        <label htmlFor="leaf-man-name">Place name</label>
+        <label htmlFor="leaf-man-name">{t("leaf.man.name")}</label>
         <input
           id="leaf-man-name"
           className="v-input"
           value={name}
           autoComplete="off"
-          placeholder="Village"
+          placeholder={t("leaf.man.ph")}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={onKeyDown}
         />
       </div>
       <div className="bf-row bf-row--pair">
         <div className="bf-cell">
-          <label htmlFor="leaf-man-lat">Latitude (°N)</label>
+          <label htmlFor="leaf-man-lat">{t("leaf.man.lat")}</label>
           <input
             id="leaf-man-lat"
             className="v-input"
@@ -1315,7 +1273,7 @@ function ManualPlace({ initial, onSet }: { initial: Place; onSet: (p: Place) => 
           />
         </div>
         <div className="bf-cell">
-          <label htmlFor="leaf-man-lon">Longitude (°E)</label>
+          <label htmlFor="leaf-man-lon">{t("leaf.man.lon")}</label>
           <input
             id="leaf-man-lon"
             className="v-input"
@@ -1329,7 +1287,7 @@ function ManualPlace({ initial, onSet }: { initial: Place; onSet: (p: Place) => 
       </div>
       <div>
         <button type="button" className="v-btn v-btn--ghost v-btn--sm" disabled={!ok} onClick={use}>
-          Use this place
+          {t("leaf.man.use")}
         </button>
       </div>
     </fieldset>

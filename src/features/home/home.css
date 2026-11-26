@@ -525,3 +525,6 @@ a.home-made:hover {
     flex: 1 1 auto;
   }
 }
+.sky-hero .v-actions .v-iconbtn {
+  flex: none;
+}

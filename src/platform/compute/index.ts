@@ -55,8 +55,8 @@ function onMainThread<K extends JobName>(job: K, args: Args<K>): Promise<Result<
 
 // ─── the worker path ─────────────────────────────────────────────────────────
 
-/** Quick answers go first, so a one-line teaser never waits behind a whole year. */
-const WEIGHT: Record<JobName, number> = {
+/** Quick answers go first, so a one-line teaser never waits behind a whole year. A job not listed counts as 3. */
+const WEIGHT: Partial<Record<JobName, number>> = {
   familyDay: 0,
   nextFestival: 1,
   pickTeaser: 1,
@@ -64,7 +64,10 @@ const WEIGHT: Record<JobName, number> = {
   starDays: 2,
   festivalsBetween: 2,
   skyEvents: 3,
+  doshaCheck: 3,
+  occasionSkies: 3,
   yearRead: 4,
+  reminderPlan: 4,
   yearStory: 5,
 };
 
@@ -133,7 +136,7 @@ function pump(): void {
     if (!free) return;
     let at = 0;
     for (let i = 1; i < queue.length; i++) {
-      if (WEIGHT[(queue[i] as Task).job] < WEIGHT[(queue[at] as Task).job]) at = i;
+      if ((WEIGHT[(queue[i] as Task).job] ?? 3) < (WEIGHT[(queue[at] as Task).job] ?? 3)) at = i;
     }
     const [t] = queue.splice(at, 1) as [Task];
     free.task = t;

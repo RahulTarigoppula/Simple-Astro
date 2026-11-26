@@ -1,0 +1,27 @@
+/* Settings → Reminders: the time field sits at the end of its row; the note and the status line sit under the list. */
+.set-time {
+  width: auto;
+  min-width: 124px;
+  min-height: 48px;
+  padding: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.set-time:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+label.set-row {
+  cursor: pointer;
+}
+.set-remind__note {
+  margin: 10px 4px 0;
+  line-height: 1.5;
+}
+.set-remind__status {
+  min-height: 1.4em;
+  margin: 6px 4px 0;
+  color: var(--ink);
+}
+.set-remind__status:empty {
+  display: none;
+}

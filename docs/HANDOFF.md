@@ -4,6 +4,32 @@ Written 2026-10-06 at the end of the first build session. The code, tests, CI wo
 Android shell are in this repository and committed on `main` locally. **Nothing has been pushed
 anywhere**, creating a public repo, a keystore and secrets needs your accounts and your decisions.
 
+## 000000. Version 5.0.0 (2026-11-27): the alternative to paying an astrologer
+
+You asked for everything in the plan that would make this a real alternative to AstroTalk-style apps, without forgetting looks and speed. All thirteen features are in; the list is the 5.0.0 entry of `CHANGELOG.md`. `release/Vyomaphala-5.0.0.apk` (versionCode 500) is signed with the same key. How the work was split is in `docs/AGENT-BRIEF-V5.md`.
+
+**Please check first, as only you can:**
+- **The Telugu** (then Hindi and Tamil) wording. It was written without a native reader. `src/i18n/GLOSSARY.md` lists the key terms in four languages; the ten things least sure of are at the end of this section.
+- **On your phone:** reminders arriving (Settings, Reminders, "Send a test reminder"), the widget, read aloud actually speaking, and scanning a QR code phone to phone. None of these could be tried here.
+- **The name meanings**: 1,915 were written from knowledge, not checked against a dictionary.
+
+Decisions taken (all reversible):
+- **Tabs are Today, Chart, Ask, Forecast, More.** Match and Explore moved under More.
+- **Ask the chart is rule-based and on the device**, not an AI chat: thirty fixed questions. Children, parents, health and Manglik are left out on purpose. Verdict thresholds are a judgement.
+- **The dosha headline counts three, not four.** Pitṛ doṣa has no agreed rule, so it is described and never counted. Kāla Sarpa is shown with the plain statement that the classical texts do not list it.
+- **The yearly chart names no year lord** and no tri-rāśi lord: neither could be derived with confidence.
+- **Occasion dates:** "Strong" needs a favoured star and nothing counted against; that scale is ours. Combustion uses fixed orbs, so almanacs may differ by a day or two. Dates were not compared with a printed almanac.
+- **The life-event fit rule is broad** (about two in three periods fit by chance) and the screen says so.
+- **Names:** names beginning with two consonants (Krishna, Priya, Shruti) are left out because the old table has no such sound.
+- **Languages:** clock times drop am/pm for the part of the day ("ఉదయం 7:25"). Telugu and Tamil use the device's own fonts; none are bundled.
+- **Read aloud never uses a network voice.** A phone whose engine cannot list its voices shows no button.
+- **Reminders use the "where you are now" zone**, not the phone's, and inexact alarms, so they may arrive a few minutes late.
+- **The database is at schema 3**; 5.0 backups do not restore in 4.x.
+
+Not verified: anything on a real phone; printing the match report outside Chromium; the worker, camera and speech inside the Android WebView; Hindi screens beyond Today and the almanac; desktop width in the three languages.
+
+Least-sure translations: Telugu tithi prefixes (శుద్ధ / బహుళ); the word for "Go gently" (నిదానంగా / संभलकर / நிதானமாக) and "Mixed"; Tamil yoga, karana and lunar month names; "చౌఘడియా"; nav labels for Life timeline, Explore and People; the grammar of the day's headline clauses; some festival names; the greetings; Save and Yesterday/Tomorrow in Hindi; star-class terms.
+
 ## 00000. Version 4.1.0 (2026-11-17): faster, simpler, interactive
 
 You asked for the app to be optimised and made more user friendly, simple, interactive and intuitive. What changed is in the 4.1.0 entry of `CHANGELOG.md`. In short: heavy work moved to a background worker and Today's day is kept between visits; a Find sheet reaches every screen; adding a person starts with just a name; Today has a touchable hour timeline and "Is today good for…?"; swipes, pressed states and skeletons throughout. `release/Vyomaphala-4.1.0.apk` (versionCode 410) is signed with the same key.

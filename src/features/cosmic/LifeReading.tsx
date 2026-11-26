@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { Reveal } from "../../components/ui/Motion";
 import { Row, Section } from "../../components/ui/Page";
+import { ReadAloud } from "../../components/ui/ReadAloud";
 import { GRAHA_LORE, RASHI_LORE } from "../../data/lore";
 import { nakName, rashiBoth, rashiName } from "../../data/regional";
 import { MOON_TRAITS, NAK_TRAITS, NUMBER_TRAITS } from "../../data/traits";
@@ -179,6 +180,28 @@ export function LifeReading({ profile, patri, nowMs, onChapters, onBand }: LifeR
             </h2>
           )}
           <p className="life__lead">
+            <ReadAloud
+              className="v-read--float"
+              label="Read this about you aloud"
+              resetKey={profile.id}
+              text={() => [
+                `${r.first}, this is you: ${r.word}.`,
+                r.moon?.plain ?? "",
+                r.lg
+                  ? r.lgSame
+                    ? `Your rising sign is also ${r.moonSign}, so the person others meet is the person you are inside.`
+                    : `Your rising sign is ${r.lgName}: people first see you as ${r.lg.nature}.`
+                  : "",
+                `You were born on a ${r.day?.[0]}, ${dayOf(r.day?.[1] ?? "SU")}, under a ${r.waxing ? "growing" : "fading"} Moon.`,
+                r.nak?.plain ?? "",
+                r.plus.length ? `Plus points: ${r.plus.join("; ")}.` : "",
+                r.minus.length ? `Watch out for: ${r.minus.join("; ")}.` : "",
+                r.moon?.love ? `In love. ${r.moon.love}` : "",
+                r.moon?.work ? `At work. ${r.moon.work}` : "",
+                r.cur ? `Your ${curLord} chapter runs now. ${chapterSub}` : "",
+                "This is what the tradition says, in simple words. It isn't a fact about you. Your choices write the rest.",
+              ]}
+            />
             {r.moon?.plain}
             {r.lg
               ? r.lgSame

@@ -5,7 +5,8 @@ import { Link } from "react-router";
 import { ChevronRight } from "../../components/ui/Page";
 import { ACTIVITIES, type ActivityId, daySky, type PickDay, personOf, scoreDay } from "../../engine/pickday";
 import type { EnginePreset, Patri } from "../../engine/types";
-import { span12, TONE_WORD } from "../forecast/util";
+import { type Key, span, useT } from "../../i18n";
+import { pickReasonL } from "../../i18n/engine/pick";
 import "./day.css";
 
 interface Props {
@@ -18,15 +19,25 @@ interface Props {
   preset: EnginePreset;
 }
 
-const VERDICT: Record<PickDay["tone"], string> = {
-  bright: "Yes, a strong day for it.",
-  steady: "Yes, a good day for it.",
-  mixed: "It can be done, but better days are near.",
-  testing: "Tradition would wait for another day.",
+const VERDICT: Record<PickDay["tone"], Key> = {
+  bright: "ask.v.bright",
+  steady: "ask.v.steady",
+  mixed: "ask.v.mixed",
+  testing: "ask.v.testing",
 };
 
 export function AskToday({ patri, profileId, dayStartMs, place, zone, preset }: Props) {
   const [activity, setActivity] = useState<ActivityId | null>(null);
+  const { t, lang } = useT();
+  /** A reason in the reader's language; one the map does not know stays whole in English, marked as such. */
+  const reason = (side: "for" | "against", text: string) => {
+    const said = pickReasonL(lang, text);
+    return (
+      <li data-side={side} lang={said === null && lang !== "en" ? "en" : undefined}>
+        {said ?? text}
+      </li>
+    );
+  };
   const { lat, lon } = place;
   // The sky of the day is read once, on the first question.
   const asked = activity !== null;
@@ -44,13 +55,13 @@ export function AskToday({ patri, profileId, dayStartMs, place, zone, preset }: 
   return (
     <section className="v-card ask" aria-labelledby="ask-h">
       <h2 id="ask-h" className="ask__h">
-        Is today good for…?
+        {t("ask.h")}
       </h2>
       <fieldset className="ask__chips">
-        <legend>Choose what you have in mind</legend>
+        <legend>{t("ask.legend")}</legend>
         {ACTIVITIES.map((a) => (
           <button key={a.id} type="button" aria-pressed={a.id === activity} onClick={() => setActivity(a.id === activity ? null : a.id)}>
-            {a.label}
+            {t(`act.${a.id}`)}
           </button>
         ))}
       </fieldset>
@@ -58,22 +69,24 @@ export function AskToday({ patri, profileId, dayStartMs, place, zone, preset }: 
         {chosen && day ? (
           <div className="ask__answer" data-tone={day.tone}>
             <p className="ask__word">
-              <b>{TONE_WORD[day.tone]}</b>
-              <span>{VERDICT[day.tone]}</span>
+              <b>{t(`tone.${day.tone}`)}</b>
+              <span>{t(VERDICT[day.tone])}</span>
             </p>
             <ul className="ask__why">
-              {day.for[0] ? <li data-side="for">{day.for[0].text}</li> : null}
-              {day.against[0] ? <li data-side="against">{day.against[0].text}</li> : null}
-              {day.window ? <li data-side="time">Best time today: {span12(day.window.startMs, day.window.endMs, zone)}.</li> : null}
+              {day.for[0] ? reason("for", day.for[0].text) : null}
+              {day.against[0] ? reason("against", day.against[0].text) : null}
+              {day.window ? (
+                <li data-side="time">{t("ask.best", { span: span(lang, day.window.startMs, day.window.endMs, zone) })}</li>
+              ) : null}
             </ul>
             <Link to={`/pick/${profileId}?for=${chosen.id}`} className="v-link">
-              See the best days {chosen.phrase} <ChevronRight size={16} />
+              {t(`act.see.${chosen.id}`)} <ChevronRight size={16} />
             </Link>
           </div>
         ) : chosen ? (
-          <p className="v-muted ask__hint">Today could not be read for this place.</p>
+          <p className="v-muted ask__hint">{t("ask.noRead")}</p>
         ) : (
-          <p className="v-muted ask__hint">Tap one for today's answer, as tradition weighs the day.</p>
+          <p className="v-muted ask__hint">{t("ask.hint")}</p>
         )}
       </div>
     </section>

@@ -1,5 +1,39 @@
 # Changelog
 
+## 5.0.0 (2026-11-27)
+
+4.x made the app broad, quick and pleasant. 5.0 aims it at one thing: being a real alternative to paying an astrologer by the minute. It answers the questions people actually ask, on the device, free, with the reasons shown, with nothing to sell and nothing to fear. Existing engine results are unchanged.
+
+### Ask and understand
+- **Ask the chart.** Thirty questions under Work and study, Love and marriage, Home and family, Travel and moving, Money and property (as a life area, never advice), Self and direction, and Timing. Each answer is a word or one to three dated windows, then the reasons for and against in plain words with the Sanskrit term, what would change the picture and when, and what tradition cannot say. Built only on widely taught rules: houses and their lords, natural significators, the running life chapter and sub-chapter, Jupiter and Saturn counted from the Moon. No yogas, no percentages. It has its own tab.
+- **Life timeline.** The whole life as a ribbon of chapters you can slide along, each explained for this chart, with Sāḍe Sātī shaded. Add your own turning points in three taps and see which chapter each fell in and whether tradition links that period to that kind of event, beside how many would fit by chance.
+- **Dosha check.** Manglik, Kāla Sarpa and Sāḍe Sātī on one calm screen: whether each applies, why, what cancels it, how long it lasts, and how sure tradition itself is ("later convention", "schools differ"). Pitṛ doṣa is described but never counted, because it has no agreed rule. No remedies.
+- **What is changing for you.** The year's slow changes (Saturn, Jupiter and the nodes changing sign, retrogrades, eclipses, chapter changes, Sāḍe Sātī phases) explained for this chart before they happen, with a card on Today for the next big one.
+- **Yearly chart (Varṣaphala).** The chart for the moment the Sun returns to its birth place each year, found to under a second: the Munthā and its house, the year's rising sign and its lord. The year lord is deliberately not named, because the strength reckoning that chooses it is not implemented, and the screen says so.
+- **Check the birth time.** How long the rising sign and birth star hold around the recorded time, and how nearby times fit your own life events. A mirror, not a way to find the true time; "Use this time" always asks first and keeps a way back.
+
+### Choose a day
+- **A date for an occasion.** Wedding, housewarming, a vehicle, a naming ceremony, an opening, a journey: each with its own accepted stars, lunar days and weekdays and its classical exclusions (combust Jupiter or Venus, the extra month, the Sun in Dhanus, eclipses and more), weighed for everyone involved. Every rule is stated on the screen, with what is only regional marked as such.
+
+### Family
+- **Compare matches.** Everyone else saved on the device ranked against one person, side by side in columns or swipeable cards, and a two-page **match report** to print or save as PDF.
+- **Names for a baby.** 1,915 names with meanings, filed under the opening sound tradition gives each quarter of the birth star, with a shortlist to share. Sounds with few or no names say so and offer the nearest sound as custom.
+- **Move to another phone.** A person as a QR code the other phone scans (or a line of text to paste), and everything as the existing encrypted file. No account, no server. The QR encoder is our own; all 84 test symbols decoded correctly with an independent decoder.
+
+### Every day
+- **Telugu, Hindi and Tamil.** Today, the tab bar, Find, the almanac, festivals, the tools hub and the add-person flow are fully translated, including the sentences the engine composes for the day. Other screens stay in English with one line saying so. Chosen in Settings or on the welcome screen. A glossary of terms is in `src/i18n/GLOSSARY.md`.
+- **Read aloud.** A speaker button on Today, Forecast, the almanac, Match and the chart reads the screen in the device's own voice, sentence by sentence, at three speeds. On Android a small native bridge uses the phone's text-to-speech; only on-device voices are used.
+- **Reminders and a home-screen widget (Android).** A morning line with the day's word and hours, the evening before a festival, and slow-planet changes, all scheduled by the phone itself. The widget shows the day's word, number and the line for the current hour.
+- **All tools.** One screen with everything, grouped. The tabs are now Today, Chart, Ask, Forecast and More; Match and Explore live under More (and in the desktop side menu).
+
+### Speed and looks
+- Every new screen opens on a picture drawn from its own numbers and loads its numbers in the background worker. On the production build with the processor slowed four times, each new screen is readable in under a second.
+- The first-load script grew by 2.5 kB (gzip) for all of the above; the 1,915 names load only when that screen opens.
+
+### Data and dependencies
+- The on-device database moves to schema version 3 (one new table, `events`, for life events). Existing data is kept. A backup made by 5.0 cannot be restored by an older build.
+- One new dependency: `@capacitor/local-notifications` 8.3.1 (MIT). Android gains the notification permission; exact-alarm permission is explicitly removed.
+
 ## 4.1.0 (2026-11-17)
 
 4.0 added a great deal. 4.1 makes it quicker, simpler to find your way in, and something you can touch. The engine's results are unchanged.

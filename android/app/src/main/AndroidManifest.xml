@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -26,6 +27,19 @@
 
         </activity>
 
+        <!-- The home-screen widget. It reads a snapshot the app saved on this phone; nothing is fetched. -->
+        <receiver
+            android:name=".widget.DayWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/day_widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -37,10 +51,25 @@
         </provider>
     </application>
 
+    <!-- Read aloud uses the phone's own text-to-speech engine; Android 11 and later must be told
+         the app looks for one. No permission is involved. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Permissions: CAMERA (live palm gauges) and VIBRATE (detent haptics). INTERNET is a normal,
          install-time permission used only for the user-initiated place search; nothing else. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Reminders are raised by the phone itself (no push service). Android 13 and later ask the
+         person before any notification is shown; the app asks only when a reminder is switched on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The notifications plugin declares exact alarms; a reminder a few minutes late is fine, so
+         the permission is taken out and every reminder is scheduled inexactly. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

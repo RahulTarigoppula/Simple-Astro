@@ -6,13 +6,19 @@ import { useActiveProfile, useProfiles } from "../../app/hooks";
 import { saveSettings } from "../../data/repo";
 import { formatClock12 } from "../../engine/time";
 import type { Profile } from "../../engine/types";
+import { civilDate, type Lang, timeWords, translate, useT } from "../../i18n";
 import { Sheet } from "./Sheet";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "14 Mar 1994 · 7:25 am · Bengaluru" */
-export function birthLine(p: Profile): string {
+export function birthLine(p: Profile, lang: Lang = "en"): string {
   const b = p.birth;
+  if (lang !== "en") {
+    const day = civilDate(lang, b.localY, b.localMo, b.localD, { day: "numeric", month: "short", year: "numeric" });
+    const at = p.timeUnknown ? translate(lang, "chip.timeUnknown") : timeWords(lang, b.localH, b.localMi);
+    return `${day} · ${at} · ${b.place.name.split(",")[0]}`;
+  }
   const date = `${b.localD} ${MONTHS[b.localMo - 1] ?? ""} ${b.localY}`;
   const time = p.timeUnknown ? "time not known" : formatClock12(b.localH, b.localMi);
   return `${date} · ${time} · ${b.place.name.split(",")[0]}`;
@@ -32,11 +38,14 @@ export function PersonChip() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const loc = useLocation();
+  const { t, lang } = useT();
 
   if (profiles === undefined) return null;
 
   // A screen that is about one person (its id is in the address) names that person, and follows a switch.
-  const m = /^\/(patri|forecast|hast|journal|pick)\/([^/]+)(\/.*)?$/.exec(loc.pathname);
+  const m = /^\/(patri|forecast|hast|journal|pick|ask|timeline|dosha|names|shortlist|varsha|rectify|year|report)\/([^/]+)(\/.*)?$/.exec(
+    loc.pathname,
+  );
   const shown = (m ? profiles.find((p) => p.id === m[2]) : undefined) ?? active;
 
   const choose = (p: Profile) => {
@@ -55,11 +64,11 @@ export function PersonChip() {
         type="button"
         className="v-person"
         aria-haspopup="dialog"
-        aria-label={shown ? `${shown.name}. Switch person, people and settings` : "People and settings"}
+        aria-label={shown ? t("chip.aria", { name: shown.name }) : t("chip.sheet")}
         onClick={() => setOpen(true)}
       >
         {shown ? <Avatar name={shown.name} /> : null}
-        <span className="v-person__name">{shown ? shown.name : "Menu"}</span>
+        <span className="v-person__name">{shown ? shown.name : t("chip.menu")}</span>
         <svg
           width="14"
           height="14"
@@ -73,11 +82,11 @@ export function PersonChip() {
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} label="People and settings">
+      <Sheet open={open} onClose={() => setOpen(false)} label={t("chip.sheet")}>
         <div className="v-people">
-          <h2>{profiles.length ? "Whose chart?" : "No one added yet"}</h2>
+          <h2>{profiles.length ? t("chip.whose") : t("chip.none")}</h2>
           {profiles.length ? (
-            <div className="v-people__list" role="radiogroup" aria-label="Choose a person">
+            <div className="v-people__list" role="radiogroup" aria-label={t("chip.choose")}>
               {profiles.map((p) => (
                 <button
                   key={p.id}
@@ -90,7 +99,7 @@ export function PersonChip() {
                   <Avatar name={p.name} size={40} />
                   <span>
                     <span className="t">{p.name}</span>
-                    <span className="s">{birthLine(p)}</span>
+                    <span className="s">{birthLine(p, lang)}</span>
                   </span>
                   {p.id === shown?.id ? (
                     <svg
@@ -111,24 +120,24 @@ export function PersonChip() {
               ))}
             </div>
           ) : (
-            <p className="v-muted">Add a birth date, time and place to see a chart, a forecast and more.</p>
+            <p className="v-muted">{t("chip.addHint")}</p>
           )}
           <button type="button" className="v-btn v-btn--block" onClick={() => go("/leaf/new")}>
-            + Add a person
+            {t("chip.add")}
           </button>
-          <p className="v-people__more">More</p>
+          <p className="v-people__more">{t("chip.more")}</p>
           <div className="v-people__links">
             <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => go("/circle")}>
-              People
+              {t("nav.people")}
             </button>
             <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => go("/drawer")}>
-              Settings
+              {t("nav.settings")}
             </button>
             <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => go("/guide")}>
-              How to use
+              {t("nav.guide")}
             </button>
             <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => go("/about")}>
-              About
+              {t("chip.about")}
             </button>
           </div>
         </div>
@@ -139,9 +148,10 @@ export function PersonChip() {
 
 /** A plain link to People for places that only need the door. */
 export function PeopleLink() {
+  const { t } = useT();
   return (
     <Link to="/circle" className="v-link">
-      People
+      {t("nav.people")}
     </Link>
   );
 }

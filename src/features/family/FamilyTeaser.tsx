@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useProfiles, useSettings } from "../../app/hooks";
 import { useNowMs } from "../../app/useNow";
 import { ChevronRight } from "../../components/ui/Page";
+import { type Lang, translate, useT } from "../../i18n";
 import { familyTeaserLine } from "./family";
 import { useFamilyDays } from "./useFamily";
 import "./family.css";
@@ -15,7 +16,24 @@ export interface FamilyTeaserProps {
   to?: string;
 }
 
+/** "Priya Strong · Amma Good · +2 more" with the tone words and the count in the reader's language. */
+function lineIn(lang: Lang, english: string): string {
+  if (lang === "en") return english;
+  const tones = { Strong: "tone.bright", Good: "tone.steady", Mixed: "tone.mixed", "Go gently": "tone.testing" } as const;
+  return english
+    .split(" · ")
+    .map((part) => {
+      const more = /^\+(\d+) more$/.exec(part);
+      if (more) return translate(lang, "home.t.family.more", { n: Number(more[1]) });
+      for (const [word, key] of Object.entries(tones))
+        if (part.endsWith(` ${word}`)) return `${part.slice(0, -word.length)}${translate(lang, key)}`;
+      return part;
+    })
+    .join(" · ");
+}
+
 export function FamilyTeaser({ max = 3, to = "/family" }: FamilyTeaserProps) {
+  const { t, lang } = useT();
   const profiles = useProfiles();
   const settings = useSettings();
   const now = useNowMs(60_000);
@@ -24,7 +42,7 @@ export function FamilyTeaser({ max = 3, to = "/family" }: FamilyTeaserProps) {
   if (!several) return null;
   const settled = rows.every((r) => r.day !== undefined);
   const read = rows.flatMap((r) => (r.day ? [{ name: r.profile.name, score: r.day.score }] : []));
-  const line = !settled ? "Reading everyone's day…" : read.length ? familyTeaserLine(read, max) : "Everyone's day, side by side";
+  const line = !settled ? t("home.t.family.reading") : read.length ? lineIn(lang, familyTeaserLine(read, max)) : t("home.t.family.s");
   return (
     <Link to={to} className="v-row fam-teaser">
       <span className="fam-teaser__icon" aria-hidden="true">
@@ -35,7 +53,7 @@ export function FamilyTeaser({ max = 3, to = "/family" }: FamilyTeaserProps) {
         </svg>
       </span>
       <span className="v-row__body">
-        <span className="v-row__t">Family today</span>
+        <span className="v-row__t">{t("home.t.family.t")}</span>
         <span className="v-row__s">{line}</span>
       </span>
       <ChevronRight />

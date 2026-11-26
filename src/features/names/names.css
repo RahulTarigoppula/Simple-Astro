@@ -1,0 +1,536 @@
+/* Names for a baby: a band with the sound written large over the birth star's own stretch of sky,
+   then the star chooser, the shortlist, the names as a calm two-column list, and where the sounds
+   come from. Built on styles/ui.css; colours from tokens only. */
+
+.nm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.nm-hero {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.nm-hero__title {
+  margin: 12px 0 0;
+  font: 500 1.625rem / 1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.nm-hero__eyebrow {
+  margin: 16px 0 0;
+  font: 600 0.875rem / 1.4 var(--font-body);
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.84);
+  text-wrap: balance;
+}
+.nm-hero__answer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 2px;
+}
+.nm-hero__word {
+  flex: none;
+  margin: 0;
+  font: 500 clamp(4rem, 21vw, 5.75rem) / 1 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--accent-2);
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.3);
+}
+.nm-hero__line {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.nm-hero__note {
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+.nm-hero .v-sk {
+  margin-top: 16px;
+}
+
+/* The star's stretch of sky */
+.nm-sky {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 10px auto 0;
+}
+.nm-sky__lit {
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.26);
+  stroke-width: 1;
+}
+.nm-sky__ecl {
+  stroke: rgba(255, 255, 255, 0.24);
+  stroke-width: 1;
+}
+.nm-sky__edge {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 5;
+  stroke-linecap: round;
+}
+.nm-sky__edge.is-outer {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-dasharray: none;
+}
+.nm-sky__nak {
+  fill: var(--sky-moon);
+  font: 600 10.5px var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.nm-sky__star {
+  fill: var(--star);
+}
+.nm-sky__star.is-bright {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.7));
+}
+.nm-sky__stars {
+  animation: nm-in 900ms var(--ease-out) backwards;
+}
+@keyframes nm-in {
+  from {
+    opacity: 0;
+  }
+}
+.nm-sky__moon {
+  fill: var(--sky-moon);
+}
+.nm-sky__moonglow {
+  fill: rgba(255, 255, 255, 0.14);
+}
+.nm-sky__moonlabel {
+  fill: var(--ink);
+  font: 600 10px var(--font-body);
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2.5px;
+}
+.nm-sky__qn {
+  fill: rgba(255, 255, 255, 0.7);
+  font: 500 10px var(--font-body);
+}
+.nm-sky__qs {
+  fill: rgba(255, 255, 255, 0.86);
+  font: 500 15px var(--font-display);
+}
+.nm-sky__q.is-on .nm-sky__qn {
+  fill: var(--ink);
+}
+.nm-sky__q.is-on .nm-sky__qs {
+  fill: var(--accent-2);
+  font-weight: 600;
+}
+
+/* The four quarters as buttons */
+.nm-quarters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.nm-quarters > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.nm-quarters__n {
+  font: 500 0.75rem / 1.2 var(--font-body);
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+}
+.nm-quarters b {
+  font: 550 1.25rem / 1.1 var(--font-display);
+}
+.nm-quarters i {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sky-moon);
+}
+.nm-quarters > [aria-checked="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.nm-quarters > [aria-checked="true"] .nm-quarters__n {
+  color: inherit;
+}
+.nm-quarters > [aria-checked="true"] i {
+  background: var(--accent);
+}
+.nm-quarters > button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .nm-quarters > button:not([aria-checked="true"]):hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* ── Choosing the star by hand ────────────────────────────────────────── */
+.nm-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nm-pick__hint {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+
+/* ── The shortlist ────────────────────────────────────────────────────── */
+.nm-short__list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.nm-short__list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--card-edge);
+}
+.nm-short__list > li:first-child {
+  border-top: 0;
+}
+.nm-short__name {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nm-short__name b {
+  display: block;
+  font: 540 1.125rem / 1.25 var(--font-display);
+}
+.nm-short__name span {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.nm-short__x {
+  flex: none;
+  color: var(--accent-text);
+}
+.nm-short__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.nm-short__foot p {
+  margin: 0;
+  flex: 1 1 12ch;
+}
+
+/* ── The names ────────────────────────────────────────────────────────── */
+.nm-back {
+  margin: 0 2px;
+  align-self: flex-start;
+}
+.nm-thin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.nm-thin p {
+  margin: 0;
+}
+.nm-thin strong {
+  font-weight: 650;
+}
+.nm-thin__alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+.nm-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.nm-filter > button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.nm-search {
+  min-height: 52px;
+  border-radius: var(--radius-full);
+  padding: 0 20px;
+}
+.nm-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 6px 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.nm-list > li {
+  min-width: 0;
+  border-bottom: 1px solid var(--card-edge);
+}
+/* the last row of the two columns has no rule under it */
+.nm-list > li:last-child,
+.nm-list > li:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+.nm-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  min-height: 84px;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.nm-name:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.nm-name__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.nm-name__n {
+  min-width: 0;
+  font: 540 1.1875rem / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.nm-name__heart {
+  flex: none;
+  display: inline-grid;
+  color: var(--accent-text);
+}
+.nm-name__d {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.nm-name__m {
+  margin-top: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.nm-more {
+  margin-top: 12px;
+}
+.names .v-note {
+  margin-top: 12px;
+}
+.nm-else {
+  margin-top: 22px;
+}
+.nm-else h3 {
+  margin: 0 2px;
+  font: 600 1rem / 1.3 var(--font-body);
+  color: var(--ink);
+}
+.nm-else .nm-list {
+  margin-top: 10px;
+}
+
+/* ── Where the sounds come from ───────────────────────────────────────── */
+.nm-about p {
+  margin: 0;
+  line-height: 1.55;
+}
+.nm-term {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+.nm-foot {
+  margin: 14px 4px 0;
+  line-height: 1.5;
+}
+
+/* ── One name, in a sheet ─────────────────────────────────────────────── */
+.nm-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 10px var(--page-pad, 20px) calc(12px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+.nm-sheet__deva {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.nm-sheet__h {
+  margin: 0;
+  font: 520 clamp(2.25rem, 11vw, 3rem) / 1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.nm-sheet__m {
+  margin: 8px 0 0;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.nm-sheet__facts {
+  margin: 18px 0 0;
+}
+.nm-sheet__facts > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--card-edge);
+  line-height: 1.45;
+}
+.nm-sheet__facts dt {
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+.nm-sheet__facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.nm-sheet__facts a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nm-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.nm-heartbtn {
+  flex: 1 1 auto;
+}
+.nm-heartbtn.is-on svg {
+  color: var(--accent-text);
+}
+
+/* ── Small phones ─────────────────────────────────────────────────────── */
+@media (max-width: 359px) {
+  .nm-list {
+    padding: 4px 14px;
+    column-gap: 14px;
+  }
+  .nm-name__n {
+    font-size: 1.0625rem;
+  }
+  .nm-quarters {
+    gap: 6px;
+  }
+  .nm-search {
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+  .nm-quarters__n {
+    font-size: 0.6875rem;
+  }
+  .nm-sheet__facts > div {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+}
+
+/* ── A desk ───────────────────────────────────────────────────────────── */
+@media (min-width: 720px) {
+  .nm-hero__answer {
+    gap: 28px;
+  }
+  .nm-hero__line {
+    font-size: 1.125rem;
+  }
+  .nm-quarters {
+    max-width: 560px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .nm-hero__note {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .nm-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nm-list > li:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--card-edge);
+  }
+  .nm-list > li:nth-last-child(-n + 3):nth-child(3n + 1),
+  .nm-list > li:nth-last-child(-n + 3):nth-child(3n + 1) ~ li {
+    border-bottom: 0;
+  }
+  .nm-tools {
+    flex-direction: row;
+    align-items: center;
+  }
+  .nm-filter {
+    flex: none;
+    min-width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-sky__stars {
+    animation: none;
+  }
+}

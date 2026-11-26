@@ -6,7 +6,7 @@ import type { HandCapture, MilanResult, PalmReading, Patri, Place, Profile, Prof
 
 export const DB_NAME = "chowki";
 /** Bumped together with a new `db.version(n)` block + upgrade function + migration test. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Cached chart, disposable derived data, primary key [profileId+presetHash]. */
 export type PatriRow = Patri;
@@ -59,6 +59,36 @@ export interface JournalRow {
   updatedAt: number;
 }
 
+/** What kind of turning point a life event was. Plain categories; the person's own words go in `title`. */
+export type LifeEventKind = "study" | "work" | "move" | "partner" | "marriage" | "child" | "home" | "travel" | "loss" | "other";
+export const LIFE_EVENT_KINDS: readonly LifeEventKind[] = [
+  "study",
+  "work",
+  "move",
+  "partner",
+  "marriage",
+  "child",
+  "home",
+  "travel",
+  "loss",
+  "other",
+];
+export const LIFE_EVENT_TITLE_MAX = 80;
+
+/** One turning point in a person's life, entered by them ("married", "moved city"). Used by the life
+ *  timeline and the birth-time check. Never leaves the device except inside a backup. */
+export interface LifeEventRow {
+  id: string;
+  profileId: ProfileId;
+  /** When it happened: "YYYY", "YYYY-MM" or "YYYY-MM-DD", as exactly as the person remembers. */
+  when: string;
+  kind: LifeEventKind;
+  /** A few words of their own, at most LIFE_EVENT_TITLE_MAX characters. */
+  title?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type MetaKey = "presetRevision" | "lastExportAt" | "lastImportAt";
 export interface MetaRow {
   key: MetaKey;
@@ -88,8 +118,14 @@ export const SCHEMA_V2 = {
   journal: "[profileId+day], profileId, day",
 } as const;
 
+/** Version 3 (app 5.0) adds `events` (life events): purely additive again. */
+export const SCHEMA_V3 = {
+  ...SCHEMA_V2,
+  events: "id, profileId, when",
+} as const;
+
 /** The stores of the current version. Backup, restore and wipe walk this list. */
-export const SCHEMA = SCHEMA_V2;
+export const SCHEMA = SCHEMA_V3;
 export type TableName = keyof typeof SCHEMA;
 export const TABLE_NAMES = Object.keys(SCHEMA) as TableName[];
 
@@ -104,12 +140,14 @@ export class ChowkiDB extends Dexie {
   declare settings: EntityTable<SettingsRow, "key">;
   declare meta: EntityTable<MetaRow, "key">;
   declare journal: Table<JournalRow, [ProfileId, string]>;
+  declare events: EntityTable<LifeEventRow, "id">;
 
   constructor(name: string = DB_NAME) {
     super(name);
     this.version(1).stores(SCHEMA_V1);
     // Only the new store is declared; Dexie carries the version-1 stores and their rows over untouched.
     this.version(2).stores({ journal: SCHEMA_V2.journal });
+    this.version(3).stores({ events: SCHEMA_V3.events });
   }
 }
 

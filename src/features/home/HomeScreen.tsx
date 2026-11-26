@@ -7,22 +7,29 @@ import { useNowMs } from "../../app/useNow";
 import { InfoDot } from "../../components/ui/Explain";
 import { CountUp, Reveal } from "../../components/ui/Motion";
 import { ChevronRight, Page, Row, Section } from "../../components/ui/Page";
+import { ReadAloud } from "../../components/ui/ReadAloud";
 import { SkyScene, skyPhase } from "../../components/ui/SkyScene";
 import { GRAHA_LORE } from "../../data/lore";
 import { nakBoth } from "../../data/regional";
-import { inDaysWords } from "../../engine/festivals";
 import { type Forecast, forecast, periodBounds } from "../../engine/forecast";
 import { horas } from "../../engine/muhurta";
 import { computePanchang } from "../../engine/panchang";
 import { type AreaReading, type DayGuide, dayGuide, personalReading } from "../../engine/personal";
 import type { Panchang, Patri, Profile, Settings } from "../../engine/types";
+import { clock, fmtDate, hmIn, type Lang, LanguageRow, relDays, span, speakable, useT } from "../../i18n";
+import { dayColour, guideItem, headlineL } from "../../i18n/engine/day";
+import { festivalNameByEnglish } from "../../i18n/engine/festivals";
+import { horaL, nakL } from "../../i18n/names";
 import { useCompute } from "../../platform/compute";
+import { AlertsCard } from "../alerts/AlertsCard";
 import {
+  IconAsk,
   IconChart,
   IconFestival,
   IconForecast,
   IconJournal,
   IconMilan,
+  IconMore,
   IconPalm,
   IconPick,
   IconSky,
@@ -34,34 +41,29 @@ import { FamilyTeaser } from "../family/FamilyTeaser";
 import { HereLine, townOf } from "../here/HereSheet";
 import { JournalPrompt } from "../journal/JournalPrompt";
 import { ShareButton } from "../share/ShareCard";
-import { YearTeaser } from "../year/YearTeaser";
+import { TimelineTeaser } from "../timeline/TimelineTeaser";
 import { AskToday } from "./AskToday";
 import { DayTimeline } from "./DayTimeline";
 import { MoonDisc } from "./MoonDisc";
 import "./home.css";
 
-// One scale of words everywhere: the day, a week, a life area.
-const TONE_WORD = { bright: "Strong", steady: "Good", mixed: "Mixed", testing: "Go gently" } as const;
-const TONE_HINT = {
-  bright: "Most of the sky favours you",
-  steady: "More help than hindrance",
-  mixed: "Help and hindrance in balance",
-  testing: "A day for patience, not big starts",
-} as const;
-const AREA_WORD = { bright: "Strong", steady: "Good", mixed: "Mixed", testing: "Go gently" } as const;
 const areaTone = (s: number) => (s >= 0.35 ? "bright" : s >= 0 ? "steady" : s >= -0.35 ? "mixed" : "testing");
 const pct = (score: number) => Math.round(((score + 1) / 2) * 100);
 
 const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone }).format(ms);
 const t12 = (ms: number, zone: string) => fmt(ms, zone, { hour: "numeric", minute: "2-digit", hour12: true });
-const span12 = (a: number, b: number, zone: string) => `${t12(a, zone)} to ${t12(b, zone)}`;
 const hourIn = (ms: number, zone: string) => Number(fmt(ms, zone, { hour: "2-digit", hour12: false })) % 24;
 const english = (id: string) => GRAHA_LORE.find((g) => g.id === id)?.english ?? "";
 
-function greeting(h: number): string {
-  return h < 5 ? "A quiet night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
+const greetKey = (h: number) =>
+  h < 5 ? "home.greet.night" : h < 12 ? "home.greet.morning" : h < 17 ? "home.greet.afternoon" : "home.greet.evening";
+/** The clock time printed on the picture itself: no room for "in the morning", and sunrise needs none. */
+const dialTime = (lang: Lang, ms: number, zone: string) => {
+  if (lang === "en") return t12(ms, zone);
+  const [h, mi] = hmIn(ms, zone);
+  return `${h % 12 || 12}:${String(mi).padStart(2, "0")}`;
+};
 
 function Made() {
   return (
@@ -76,19 +78,22 @@ function Made() {
 }
 
 function Trust() {
+  const { t: tr, rich } = useT();
   return (
     <>
-      <Section title="Private by design" />
+      <Section title={tr("home.trust.h")} />
       <div className="v-card">
         <ul className="v-ticks">
-          <li>No sign up and no login.</li>
-          <li>Everything is worked out on this device. Birth details and palm photos never leave it.</li>
+          <li>{tr("home.trust.1")}</li>
+          <li>{tr("home.trust.2")}</li>
           <li>
-            The only thing ever sent is an anonymous count of which screens are opened, and you can switch that off in{" "}
-            <Link to="/drawer" className="home-inline">
-              Settings
-            </Link>
-            .
+            {rich("home.trust.3", {
+              settings: (
+                <Link to="/drawer" className="home-inline">
+                  {tr("nav.settings")}
+                </Link>
+              ),
+            })}
           </li>
         </ul>
       </div>
@@ -102,6 +107,7 @@ const INDIA = { lat: 20.6, lon: 78.9 };
 
 function Welcome({ now }: { now: number }) {
   const settings = useSettings();
+  const { t: tr } = useT();
   // Nobody is saved: nothing of a person's day stays behind.
   useEffect(forgetDay, []);
   const hourKey = Math.floor(now / 3_600_000);
@@ -115,71 +121,69 @@ function Welcome({ now }: { now: number }) {
   }, [hourKey, settings.preset]);
   const hero = (
     <section className="sky-hero sky-hero--welcome" aria-labelledby="home-h">
+      <LanguageRow />
       {p ? (
         <div className="sky-hero__dial" aria-hidden="true">
-          <SkyScene nowMs={now} sunriseMs={p.sunriseMs} sunsetMs={p.sunsetMs} elongation={p.elongation} label="The sky now" />
+          <SkyScene nowMs={now} sunriseMs={p.sunriseMs} sunsetMs={p.sunsetMs} elongation={p.elongation} label={tr("home.w.skyNow")} />
           <div className="sky-hero__center">
             <p className="sky-hero__word sky-hero__word--name" lang="hi">
               व्योमफल
             </p>
-            <p className="sky-hero__score">Vyomaphala, the fruit of the sky</p>
+            <p className="sky-hero__score">{tr("home.w.fruit")}</p>
           </div>
         </div>
       ) : null}
       <h1 id="home-h" className="sky-hero__title">
-        Your stars, in plain words
+        {tr("home.w.title")}
       </h1>
-      <p className="sky-hero__line">
-        Add a birth date, time and place. Vyomaphala works out the chart from real astronomy and tells you what the old tradition says,
-        simply.
-      </p>
+      <p className="sky-hero__line">{tr("home.w.line")}</p>
       <div className="v-actions">
         <Link to="/leaf/new" className="v-btn">
-          Add your birth details
+          {tr("home.w.add")}
         </Link>
         <Link to="/leaf/new?example=1" className="v-btn v-btn--ghost">
-          Try an example
+          {tr("home.w.example")}
         </Link>
       </div>
       <p className="sky-hero__small">
-        About a minute. Stays on this device. No sign up.{" "}
+        {tr("home.w.small")}{" "}
         <Link to="/guide" className="sky-hero__how">
-          How it works
+          {tr("home.w.how")}
         </Link>
       </p>
     </section>
   );
   return (
-    <Page label="Vyomaphala home" hero={hero} sky={p ? skyPhase(now, p.sunriseMs, p.sunsetMs) : "night"}>
-      <Section title="What you get" />
+    <Page label={tr("home.label")} hero={hero} sky={p ? skyPhase(now, p.sunriseMs, p.sunsetMs) : "night"}>
+      <Section title={tr("home.w.get")} />
       <ul className="v-list">
         <li>
-          <Row icon={<IconToday />} tone="gold" title="Your day" sub="Good for, go easy on, and the best hours" />
+          <Row icon={<IconToday />} tone="gold" title={tr("home.w.day.t")} sub={tr("home.w.day.s")} />
         </li>
         <li>
-          <Row icon={<IconChart />} title="Your life, in simple words" sub="Who you are, your plus and minus points, what is ahead" />
+          <Row icon={<IconChart />} title={tr("home.w.life.t")} sub={tr("home.w.life.s")} />
         </li>
         <li>
-          <Row icon={<IconForecast />} tone="cyan" title="Your forecast" sub="Day, week, month and year" />
+          <Row icon={<IconForecast />} tone="cyan" title={tr("home.w.forecast.t")} sub={tr("home.w.forecast.s")} />
         </li>
         <li>
-          <Row icon={<IconMilan />} tone="rose" title="Partner match" sub="How two people fit, with a score" />
+          <Row icon={<IconMilan />} tone="rose" title={tr("home.w.match.t")} sub={tr("home.w.match.s")} />
         </li>
         <li>
-          <Row icon={<IconPalm />} tone="green" title="Palm reading" sub="A photo of your hand, read on this phone" />
+          <Row icon={<IconPalm />} tone="green" title={tr("home.w.palm.t")} sub={tr("home.w.palm.s")} />
         </li>
       </ul>
 
-      <Section title="Look around first" />
+      <Section title={tr("home.w.look")} />
       <ul className="v-list">
         <li>
-          <Row to="/today" icon={<IconToday />} tone="gold" title="Today's almanac" sub="The Hindu calendar for today" />
+          <Row to="/today" icon={<IconToday />} tone="gold" title={tr("home.w.almanac.t")} sub={tr("home.w.almanac.s")} />
         </li>
         <li>
-          <Row to="/explore" icon={<IconSky />} tone="cyan" title="Explore the sky" sub="Planets, signs, stars and their stories" />
+          <Row to="/explore" icon={<IconSky />} tone="cyan" title={tr("home.w.explore.t")} sub={tr("home.w.explore.s")} />
         </li>
         <li>
-          <Row to="/story" icon={<IconStory />} title="The story of the stars" sub="How Indian astrology began" />
+          <Row to="/story" icon={<IconStory />} title={tr("home.w.story.t")} sub={tr("home.w.story.s")} />
         </li>
       </ul>
       <Trust />
@@ -230,6 +234,7 @@ function forgetDay(): void {
 function useDayView(profile: Profile | null, patri: Patri | null, settings: Settings, now: number): DayView | null {
   // Where the reader is now (the birthplace until they say otherwise): never the chart's own place.
   const { lat, lon, zone, name: placeName } = useHere(profile);
+  const { t: tr, lang } = useT();
   const [dayStart] = periodBounds("day", now, zone);
 
   // Same person, same details, same day, same place, same method, same build: the same answer.
@@ -270,7 +275,6 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
   // the background and arrive after the day itself is on screen.
   const pick = useCompute("pickTeaser", patri ? { patri, nowMs: now, here: { lat, lon, zone }, preset: settings.preset } : null, key);
   const nextFest = useCompute("nextFestival", profile ? { nowMs: now, place: { lat, lon }, zone, preset: settings.preset } : null, key);
-  const fest = nextFest ? `${nextFest.name}, ${inDaysWords(nextFest.inDays)}` : null;
   // The Moon's lunar day and star: read after the day is on screen, then once an hour.
   const hourKey = Math.floor(now / 3_600_000);
   const [moon, setMoon] = useState<Panchang | null>(null);
@@ -288,40 +292,51 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
 
   if (!profile || (!patri && !day)) return null;
 
-  const date = fmt(now, zone, { weekday: "long", day: "numeric", month: "long" });
-  const hello = `${greeting(hourIn(now, zone))}, ${profile.name}`;
+  const dateL = fmtDate(lang, now, zone, { weekday: "long", day: "numeric", month: "long" });
+  const helloL = tr("home.hello", { greeting: tr(greetKey(hourIn(now, zone))), name: profile.name });
 
   if (!day) {
     return {
       hero: (
         <section className="sky-hero">
-          <p className="sky-hero__date">{date}</p>
-          <h1 className="sky-hero__hello">{hello}</h1>
+          <p className="sky-hero__date">{dateL}</p>
+          <h1 className="sky-hero__hello">{helloL}</h1>
         </section>
       ),
       sky: "night",
-      body: <div className="v-skel">The day could not be read for this place.</div>,
+      body: <div className="v-skel">{tr("home.noDay")}</div>,
     };
   }
   const { f, areas, g, sun: p } = day;
-  const word = TONE_WORD[f.tone];
   const sorted = [...areas].sort((a, b) => b.score - a.score);
   const inAvoid = now >= g.avoid[0] && now < g.avoid[1];
   const inBest = g.bestHours.find((h) => now >= h.startMs && now < h.endMs);
   const nextBest = g.bestHours.find((h) => h.startMs > now);
   const dayHours = horas(p.sunriseMs, p.sunsetMs, p.nextSunriseMs, p.weekday).day;
-  const nowLine = inAvoid
-    ? `Rāhu Kāla now. Hold new starts until ${t12(g.avoid[1], zone)}.`
+  const wordL = tr(`tone.${f.tone}`);
+  const nowLineL = inAvoid
+    ? tr("home.now.avoid", { time: clock(lang, g.avoid[1], zone) })
     : inBest
-      ? `A good hour now (${english(inBest.lord)} hour), until ${t12(inBest.endMs, zone)}.`
+      ? tr("home.now.good", { planet: horaL(lang, inBest.lord, english(inBest.lord)), time: clock(lang, inBest.endMs, zone) })
       : nextBest
-        ? `Next good hour starts at ${t12(nextBest.startMs, zone)}.`
-        : "The good hours of daylight are over for today.";
+        ? tr("home.now.next", { time: clock(lang, nextBest.startMs, zone) })
+        : tr("home.now.over");
+  const headline = headlineL(lang, f);
+  const starName = moon ? nakL(lang, moon.nakshatra.index, nakBoth(moon.nakshatra.index, profile.tradition)) : "";
+  const pickSub = !pick
+    ? tr("home.t.pick.s")
+    : lang === "en"
+      ? pick.sub
+      : tr(pick.day.tone === "bright" ? "home.t.pick.next" : "home.t.pick.kind", {
+          phrase: tr("act.pick.new"),
+          date: fmtDate(lang, pick.day.noonMs, zone, { weekday: "long", day: "numeric", month: "long" }),
+          word: tr(`tone.${pick.day.tone}`),
+        });
 
   const hero = (
     <section className="sky-hero" data-tone={f.tone} aria-labelledby="home-day-h">
-      <p className="sky-hero__date">{date}</p>
-      <h1 className="sky-hero__hello">{hello}</h1>
+      <p className="sky-hero__date">{dateL}</p>
+      <h1 className="sky-hero__hello">{helloL}</h1>
       <div className="sky-hero__dial">
         <SkyScene
           nowMs={now}
@@ -330,39 +345,41 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
           elongation={moon?.elongation ?? p.elongation}
           good={g.bestHours}
           avoid={g.avoid}
-          riseLabel={t12(p.sunriseMs, zone)}
-          setLabel={t12(p.sunsetMs, zone)}
-          label={`${word} day. Support ${pct(f.score)} out of 100.`}
+          riseLabel={dialTime(lang, p.sunriseMs, zone)}
+          setLabel={dialTime(lang, p.sunsetMs, zone)}
+          label={tr("home.dial", { word: wordL, n: pct(f.score) })}
         />
         <div className="sky-hero__center">
-          <p className="sky-hero__eyebrow">Your day</p>
+          <p className="sky-hero__eyebrow">{tr("home.yourDay")}</p>
           <h2 id="home-day-h" className="sky-hero__word">
-            {word}
+            {wordL}
           </h2>
           <p className="sky-hero__score">
             <b>
               <CountUp value={pct(f.score)} />
             </b>{" "}
-            of 100 · {TONE_HINT[f.tone]}
+            {tr("home.of100")} · {tr(`home.hint.${f.tone}`)}
           </p>
         </div>
       </div>
-      <p className="sky-hero__line">{f.headline}</p>
+      <p className="sky-hero__line" lang={headline === null && lang !== "en" ? "en" : undefined}>
+        {headline ?? f.headline}
+      </p>
       <p className="sky-hero__now" data-state={inAvoid ? "avoid" : inBest ? "good" : "idle"}>
         <i aria-hidden="true" />
-        {nowLine}
+        {nowLineL}
       </p>
       <div className="v-actions">
-        <Link to={`/forecast/${profile.id}`} className="v-btn">
-          See the full day
+        <Link to={`/forecast/${profile.id}`} className="v-btn" aria-label={tr("home.full.aria")}>
+          {tr("home.full")}
         </Link>
         <Link to={`/forecast/${profile.id}?p=week`} className="v-btn v-btn--ghost">
-          Week ahead
+          {tr("home.week")}
         </Link>
         <ShareButton
           kind="day"
           iconOnly
-          label="Share my day"
+          label={tr("home.share")}
           name={profile.name}
           zone={zone}
           nowMs={now}
@@ -371,6 +388,24 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
           sunriseMs={p.sunriseMs}
           sunsetMs={p.sunsetMs}
           elongation={moon?.elongation ?? p.elongation}
+        />
+        <ReadAloud
+          label={tr("home.read")}
+          resetKey={`${profile.id}|${lang}`}
+          text={() =>
+            speakable(lang, [
+              `${helloL}. ${dateL}.`,
+              tr("home.speak.day", { word: wordL, n: pct(f.score), hint: tr(`home.hint.${f.tone}`) }),
+              headline ?? f.headline,
+              tr("home.speak.goodFor", { items: g.goodFor.map((x) => guideItem(lang, x)).join("; ") }),
+              tr("home.speak.easyOn", { items: g.easyOn.map((x) => guideItem(lang, x)).join("; ") }),
+              nowLineL,
+              g.bestHours.length
+                ? tr("home.speak.best", { spans: g.bestHours.map((h) => span(lang, h.startMs, h.endMs, zone)).join("; ") })
+                : "",
+              tr("home.speak.pause", { span: span(lang, g.avoid[0], g.avoid[1], zone) }),
+            ])
+          }
         />
       </div>
     </section>
@@ -383,18 +418,18 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
           <Reveal i={0}>
             <div className="v-card home-do">
               <div>
-                <h2 className="home-do__h home-do__h--good">Good for</h2>
+                <h2 className="home-do__h home-do__h--good">{tr("home.goodFor")}</h2>
                 <ul>
                   {g.goodFor.map((t) => (
-                    <li key={t}>{t}</li>
+                    <li key={t}>{guideItem(lang, t)}</li>
                   ))}
                 </ul>
               </div>
               <div>
-                <h2 className="home-do__h home-do__h--easy">Go easy on</h2>
+                <h2 className="home-do__h home-do__h--easy">{tr("home.easyOn")}</h2>
                 <ul>
                   {g.easyOn.map((t) => (
-                    <li key={t}>{t}</li>
+                    <li key={t}>{guideItem(lang, t)}</li>
                   ))}
                 </ul>
               </div>
@@ -404,45 +439,45 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
           <Reveal i={1}>
             <section className="v-card home-hours" aria-labelledby="home-hours-h">
               <h2 id="home-hours-h" className="home-hours__h">
-                Good times today
+                {tr("home.times")}
               </h2>
               <DayTimeline hours={dayHours} good={g.bestHours} avoid={g.avoid} nowMs={now} zone={zone} />
               <details className="home-alltimes">
-                <summary>All of today's times</summary>
+                <summary>{tr("home.allTimes")}</summary>
                 <dl className="home-hours__list">
                   <div>
                     <dt>
                       <i className="home-dot home-dot--good" aria-hidden="true" />
-                      Best hours <InfoDot id="hora" />
+                      {tr("home.best")} <InfoDot id="hora" />
                     </dt>
                     <dd>
                       {g.bestHours.length ? (
-                        g.bestHours.map((h) => <span key={h.startMs}>{span12(h.startMs, h.endMs, zone)}</span>)
+                        g.bestHours.map((h) => <span key={h.startMs}>{span(lang, h.startMs, h.endMs, zone)}</span>)
                       ) : (
-                        <span className="v-muted">None stand out today.</span>
+                        <span className="v-muted">{tr("home.noBest")}</span>
                       )}
                     </dd>
                   </div>
                   <div>
                     <dt>
                       <i className="home-dot home-dot--care" aria-hidden="true" />
-                      Pause new starts <InfoDot id="rahu-kala" label="Rāhu Kāla" />
+                      {tr("home.pause")} <InfoDot id="rahu-kala" label={tr("alm.k.rahu")} />
                     </dt>
                     <dd>
-                      <span>{span12(g.avoid[0], g.avoid[1], zone)}</span>
+                      <span>{span(lang, g.avoid[0], g.avoid[1], zone)}</span>
                     </dd>
                   </div>
                   <div>
-                    <dt>Daylight</dt>
+                    <dt>{tr("home.daylight")}</dt>
                     <dd>
-                      <span>Sunrise {t12(p.sunriseMs, zone)}</span>
-                      <span>Sunset {t12(p.sunsetMs, zone)}</span>
+                      <span>{tr("home.sunrise", { time: clock(lang, p.sunriseMs, zone) })}</span>
+                      <span>{tr("home.sunset", { time: clock(lang, p.sunsetMs, zone) })}</span>
                     </dd>
                   </div>
                   <div>
-                    <dt>Colour of the day</dt>
+                    <dt>{tr("home.colour")}</dt>
                     <dd>
-                      <span className="home-hours__cap">{g.colour}</span>
+                      <span className="home-hours__cap">{dayColour(lang, g.lord, g.colour)}</span>
                     </dd>
                   </div>
                 </dl>
@@ -467,11 +502,11 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
         <div className="v-stack">
           <Reveal i={3}>
             <Section
-              title="Your life these weeks"
-              note="From the slower planets, so it changes over weeks, not day to day."
+              title={tr("home.life")}
+              note={tr("home.life.note")}
               action={
                 <Link to={`/forecast/${profile.id}`} className="v-link">
-                  Why <ChevronRight size={16} />
+                  {tr("home.why")} <ChevronRight size={16} />
                 </Link>
               }
             />
@@ -480,9 +515,13 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
                 const t = areaTone(a.score);
                 return (
                   <li key={a.id} data-tone={t}>
-                    <span className="home-areas__l">{a.label}</span>
-                    <span className="home-areas__w">{AREA_WORD[t]}</span>
-                    <span className="v-meter" role="img" aria-label={`${a.label}: ${AREA_WORD[t]}`}>
+                    <span className="home-areas__l">{tr(`area.${a.id}`)}</span>
+                    <span className="home-areas__w">{tr(`tone.${t}`)}</span>
+                    <span
+                      className="v-meter"
+                      role="img"
+                      aria-label={tr("home.area.aria", { area: tr(`area.${a.id}`), word: tr(`tone.${t}`) })}
+                    >
                       <span style={{ width: `${Math.max(6, pct(a.score))}%` }} />
                     </span>
                   </li>
@@ -495,19 +534,25 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
       </div>
 
       <Reveal i={4}>
-        <Section title={`More for ${profile.name}`} />
+        <Section title={tr("home.more", { name: profile.name })} />
         <ul className="home-tiles">
+          <li className="home-tiles__wide home-tiles__ask">
+            <Row to={`/ask/${profile.id}`} icon={<IconAsk />} tone="gold" title={tr("home.t.ask.t")} sub={tr("home.t.ask.s")} />
+          </li>
           {moon ? (
             <li className="home-tiles__wide">
-              <Link to="/today" className="v-row" aria-label="Open today's almanac">
+              <Link to="/today" className="v-row" aria-label={tr("home.t.almanac.aria")}>
                 <span className="home-moon" aria-hidden="true">
                   <MoonDisc elongation={moon.elongation} size={42} />
                 </span>
                 <span className="v-row__body">
-                  <span className="v-row__t">Today's almanac</span>
+                  <span className="v-row__t">{tr("home.t.almanac.t")}</span>
                   <span className="v-row__s">
-                    {moon.tithi.paksha === "shukla" ? "Growing Moon" : "Fading Moon"}, {Math.round(moon.moonIllumination * 100)}% lit · Moon
-                    in {nakBoth(moon.nakshatra.index, profile.tradition)}
+                    {tr("home.t.moon", {
+                      phase: tr(moon.tithi.paksha === "shukla" ? "home.t.moon.growing" : "home.t.moon.fading"),
+                      n: Math.round(moon.moonIllumination * 100),
+                      star: starName,
+                    })}
                   </span>
                 </span>
                 <ChevronRight />
@@ -515,41 +560,36 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
             </li>
           ) : null}
           <li>
-            <Row
-              to={pick?.to ?? `/pick/${profile.id}`}
-              icon={<IconPick />}
-              title="Pick a good day"
-              sub={pick?.sub ?? "The best days ahead for what you want to do"}
-            />
+            <Row to={pick?.to ?? `/pick/${profile.id}`} icon={<IconPick />} title={tr("home.t.pick.t")} sub={pickSub} />
           </li>
           <li>
             <FamilyTeaser />
           </li>
           <li>
-            <YearTeaser profile={profile} />
+            <TimelineTeaser profile={profile} />
           </li>
           <li>
             <Row
               to="/festivals"
               icon={<IconFestival />}
-              title="Festivals and fasts"
-              sub={fest ? `Next: ${fest}` : "The Hindu calendar for the year ahead, for your place"}
+              title={tr("home.t.fest.t")}
+              sub={
+                nextFest
+                  ? tr("home.t.fest.next", { name: festivalNameByEnglish(lang, nextFest.name), when: relDays(lang, nextFest.inDays) })
+                  : tr("home.t.fest.s")
+              }
             />
           </li>
           <li>
-            <Row
-              to={`/journal/${profile.id}`}
-              icon={<IconJournal />}
-              title="Your days"
-              sub="How the days really went, beside what the sky said"
-            />
+            <Row to={`/journal/${profile.id}`} icon={<IconJournal />} title={tr("home.t.days.t")} sub={tr("home.t.days.s")} />
           </li>
           <li>
-            <Row to={`/hast/${profile.id}`} icon={<IconPalm />} title="Palm reading" sub="From a photo of your hand" />
+            <Row to="/tools" icon={<IconMore />} title={tr("home.t.tools.t")} sub={tr("home.t.tools.s")} />
           </li>
         </ul>
       </Reveal>
 
+      <AlertsCard profile={profile} />
       <SkyEvents nowMs={now} place={{ lat, lon, name: townOf(placeName) }} zone={zone} preset={settings.preset} limit={2} />
     </>
   );
@@ -563,36 +603,35 @@ export default function HomeScreen() {
   const now = useNowMs(60_000);
   const { patri, error } = usePatri(active, settings.preset);
   const { zone } = useHere(active);
+  const { t: tr, lang } = useT();
 
   const ready = !!active && !!patri && patri.profileId === active.id;
   const view = useDayView(active ?? null, ready ? patri : null, settings, now);
 
-  if (profiles === undefined) return <Page label="Vyomaphala home">{null}</Page>;
+  if (profiles === undefined) return <Page label={tr("home.label")}>{null}</Page>;
   if (!active) return <Welcome now={now} />;
 
   // The same frame while the chart is being read, so nothing jumps when it arrives.
   const waiting = (
     <section className="sky-hero">
-      <p className="sky-hero__date">{fmt(now, zone, { weekday: "long", day: "numeric", month: "long" })}</p>
-      <h1 className="sky-hero__hello">{`${greeting(hourIn(now, zone))}, ${active.name}`}</h1>
+      <p className="sky-hero__date">{fmtDate(lang, now, zone, { weekday: "long", day: "numeric", month: "long" })}</p>
+      <h1 className="sky-hero__hello">{tr("home.hello", { greeting: tr(greetKey(hourIn(now, zone))), name: active.name })}</h1>
     </section>
   );
   return (
-    <Page wide label="Vyomaphala home" hero={view?.hero ?? waiting} sky={view?.sky ?? "night"}>
+    <Page wide label={tr("home.label")} hero={view?.hero ?? waiting} sky={view?.sky ?? "night"}>
       {view ? (
         view.body
       ) : error ? (
         <div className="v-card v-empty">
-          <p>
-            The chart for {active.name} could not be worked out ({error.message}). Check the birth details and try again.
-          </p>
+          <p>{tr("home.err", { name: active.name, message: error.message })}</p>
           <Link to={`/leaf/${active.id}/edit`} className="v-btn v-btn--sm">
-            Check birth details
+            {tr("home.err.check")}
           </Link>
         </div>
       ) : (
         <div className="v-sk" role="status" aria-busy="true">
-          <span className="v-sk__label">Reading the sky…</span>
+          <span className="v-sk__label">{tr("c.reading")}</span>
           {[0, 1, 2].map((k) => (
             <div key={k} className="v-sk--card" aria-hidden="true">
               <i className="v-sk--line" style={{ "--w": "42%" } as React.CSSProperties} />
@@ -603,7 +642,7 @@ export default function HomeScreen() {
         </div>
       )}
       <Made />
-      <p className="v-foot">A traditional reading for reflection, never a prediction or advice.</p>
+      <p className="v-foot">{tr("c.foot")}</p>
     </Page>
   );
 }

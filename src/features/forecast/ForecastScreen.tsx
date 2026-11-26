@@ -10,6 +10,7 @@ import { useArrowKeys } from "../../components/ui/gesture/useArrowKeys";
 import { useSwipe } from "../../components/ui/gesture/useSwipe";
 import { CountUp, Reveal } from "../../components/ui/Motion";
 import { ChevronLeft, ChevronRight, Page, Section } from "../../components/ui/Page";
+import { ReadAloud } from "../../components/ui/ReadAloud";
 import { SkyScene, skyPhase } from "../../components/ui/SkyScene";
 import { RASHI_LORE } from "../../data/lore";
 import { rashiBoth } from "../../data/regional";
@@ -27,7 +28,7 @@ import { ContactsFold, DashaFold, EventsFold, Fold, MethodFold, MoonFold, Saturn
 import { MonthGrid, MonthRows, WeekList } from "./PeriodViews";
 import { AreasCard, DoLists, HoursCard, hoursLine } from "./PersonalSections";
 import { PeriodPicture } from "./Pictures";
-import { fmt, HALF_DAY, lore, pct, TONE_HINT, TONE_WORD, t12 } from "./util";
+import { english, fmt, HALF_DAY, lore, pct, span12, TONE_HINT, TONE_WORD, t12 } from "./util";
 import "./forecast.css";
 
 const PERIODS: Array<{ id: Period; label: string }> = [
@@ -241,6 +242,30 @@ export default function ForecastScreen() {
   const skyAt = sky ? (isNow ? nowMs : (sky.riseMs + sky.setMs) / 2) : 0;
   const openDay = (ms: number) => show("day", ms);
   const openMonth = (ms: number) => show("month", ms);
+  // The same words as the screen, in its order: the period, the word and score, the headline, the lists, the hours.
+  const read = f ? (
+    <ReadAloud
+      label={`Read this ${period} aloud`}
+      resetKey={`${profile.id}-${period}-${f.startMs}`}
+      text={() => [
+        `${profile.name}'s forecast, ${periodLabel(period, f.startMs, f.endMs, zone)}.`,
+        `${TONE_WORD[f.tone]}. ${pct(f.score)} of 100. ${TONE_HINT[f.tone]}.`,
+        f.headline,
+        ...(guide
+          ? [
+              `Good for: ${guide.goodFor.join("; ")}.`,
+              `Go easy on: ${guide.easyOn.join("; ")}.`,
+              hours?.text ?? "",
+              guide.bestHours.length
+                ? `Good hours: ${guide.bestHours.map((h) => `${span12(h.startMs, h.endMs, zone)}, ${english(h.lord)} hour`).join("; ")}.`
+                : "",
+              `Pause new starts during Rāhu Kāla, ${span12(guide.avoid[0], guide.avoid[1], zone)}.`,
+            ]
+          : []),
+        "A traditional reading for reflection, never a prediction or advice.",
+      ]}
+    />
+  ) : null;
 
   const hero = (
     <section className="fc-hero v-swipe" data-period={period} data-dir={dir ?? undefined} aria-labelledby="fc-h" {...swipe}>
@@ -357,8 +382,11 @@ export default function ForecastScreen() {
                 sunsetMs={sky.setMs}
                 elongation={sky.elongation}
               />
+              {read}
             </div>
-          ) : null}
+          ) : (
+            <div className="v-actions share-row">{read}</div>
+          )}
           <p className="fc-sr" aria-live="polite">
             {periodLabel(period, f.startMs, f.endMs, zone)}: {TONE_WORD[f.tone]}, {pct(f.score)} of 100.
           </p>

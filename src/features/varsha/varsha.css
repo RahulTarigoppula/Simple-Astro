@@ -1,0 +1,375 @@
+/* Yearly chart (Varṣaphala): a band with the day the year turns and the Sun's yearly circle (the
+   birth point at the top), then the chart of the year, the Munthā and the year's rising sign.
+   Built on styles/ui.css; colours come from tokens only. */
+
+/* ── The band ─────────────────────────────────────────────────────────── */
+.vp-hero {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.vp-hero__title {
+  margin: 12px 0 0;
+  font: 600 0.9375rem / 1.3 var(--font-body);
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.82);
+}
+.vp-answer {
+  margin-top: 6px;
+  min-height: 9.5rem;
+}
+.vp-hero__word {
+  margin: 0;
+  font: 500 clamp(1.625rem, 7.4vw, 2.375rem) / 1.14 var(--font-display);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+}
+.vp-hero__line {
+  margin: 12px 0 0;
+  max-width: 56ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+  text-wrap: pretty;
+}
+.vp-hero__wait {
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin: 24px auto 10px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+}
+.vp-hero__span {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+.vp-step {
+  align-self: center;
+  width: min(100%, 400px);
+  margin-top: 14px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.vp-step > button,
+.vp-where > button {
+  min-height: 44px;
+}
+.vp-step > button {
+  color: rgba(255, 255, 255, 0.86);
+}
+.vp-step > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The Sun's yearly circle */
+.vp-pic {
+  margin: 14px 0 0;
+}
+.vp-pic svg {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.vp-pic text {
+  text-anchor: middle;
+  font: 500 10.5px var(--font-body);
+  fill: rgba(255, 255, 255, 0.8);
+}
+.vp-pic__ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 2;
+}
+.vp-pic__sign path {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.vp-pic__gone {
+  fill: none;
+  stroke: var(--sky-sun);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: vp-draw 1100ms var(--ease-out) both;
+}
+.vp-pic__ahead {
+  fill: none;
+  stroke: var(--sky-sun);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 8;
+}
+.vp-pic__today circle {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.vp-pic__sun circle {
+  fill: var(--sky-sun);
+}
+.vp-pic__sun .vp-pic__halo {
+  fill: none;
+  stroke: var(--sky-sun);
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.vp-pic__birth {
+  stroke: var(--sky-sun);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.vp-pic text.vp-pic__cap {
+  font-size: 11.5px;
+  fill: rgba(255, 255, 255, 0.88);
+}
+.vp-pic text.vp-pic__num {
+  font: 500 30px var(--font-display);
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+.vp-pic text.vp-pic__of {
+  font-size: 13px;
+  fill: rgba(255, 255, 255, 0.86);
+}
+.vp-pic__key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86);
+}
+.vp-pic__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.vp-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.vp-dot--sun {
+  background: var(--sky-sun);
+}
+.vp-dot--today {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+@keyframes vp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-pic__gone {
+    animation: none;
+  }
+}
+
+/* ── Under the band ───────────────────────────────────────────────────── */
+.vp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vp-card > *,
+.vp-how > * {
+  margin: 0;
+}
+.vp-term {
+  display: block;
+  margin-top: 2px;
+  font: 400 0.875rem / 1.4 var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+.vp-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font: 520 1.625rem / 1.15 var(--font-display);
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+.vp-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(var(--tint), 0.07);
+  font: 600 0.8125rem / 1.3 var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.vp-card[data-g="best"] .vp-chip {
+  background: var(--good-soft);
+}
+.vp-card[data-g="good"] .vp-chip {
+  background: var(--calm-soft);
+}
+.vp-card[data-g="care"] .vp-chip {
+  background: var(--mixed-soft);
+}
+
+/* The twelve houses of the year, the Munthā's one ringed */
+.vp-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+.vp-strip span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 8px;
+  font: 500 0.8125rem var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.vp-strip [data-g="best"] {
+  background: var(--good-soft);
+}
+.vp-strip [data-g="good"] {
+  background: var(--calm-soft);
+}
+.vp-strip [data-g="care"] {
+  background: var(--mixed-soft);
+}
+.vp-strip [data-on] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.vp-lines,
+.vp-officers {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vp-lines li,
+.vp-officers li {
+  padding: 12px 0;
+  line-height: 1.5;
+  border-top: 1px solid var(--card-edge);
+}
+.vp-lines li:last-child,
+.vp-officers li:last-child {
+  padding-bottom: 0;
+}
+.vp-officers li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vp-officers__why {
+  margin-top: 4px;
+}
+
+/* The chart */
+.vp-chart {
+  width: min(100%, 380px);
+  align-self: center;
+}
+.vp-key {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.vp-where {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+/* Tables and the folds */
+.vp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.vp-table th,
+.vp-table td {
+  padding: 10px 8px 10px 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--card-edge);
+}
+.vp-table thead th {
+  border-top: 0;
+  padding-top: 0;
+  font: 600 0.8125rem var(--font-body);
+  color: var(--ink-muted);
+}
+.vp-table tbody th {
+  font-weight: 600;
+}
+.vp-table td:last-child,
+.vp-table th:last-child {
+  padding-right: 0;
+}
+.vp-how {
+  line-height: 1.55;
+}
+.vp-how h3 {
+  margin-top: 8px;
+  font: 650 0.9375rem / 1.3 var(--font-body);
+  color: var(--ink);
+}
+.vp-how h3:first-child {
+  margin-top: 0;
+}
+.vp-src {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 359px) {
+  .vp-strip {
+    gap: 2px;
+  }
+  .vp-strip span {
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+  .vp-step > button {
+    padding: 0 8px;
+    font-size: 0.875rem;
+  }
+  .vp-table {
+    font-size: 0.875rem;
+  }
+}
+
+/* On a desk the chart sits beside its reading */
+.vp-cols,
+.vp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .vp-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 18px;
+    align-items: start;
+  }
+}

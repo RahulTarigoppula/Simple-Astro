@@ -24,6 +24,10 @@ import {
   type JournalMood,
   type JournalRow,
   type JournalTone,
+  LIFE_EVENT_KINDS,
+  LIFE_EVENT_TITLE_MAX,
+  type LifeEventKind,
+  type LifeEventRow,
   type MetaKey,
   type PlaceCacheRow,
   type ReadingRow,
@@ -94,7 +98,7 @@ export async function upsertProfile(profile: Profile, now: number = Date.now()):
  * Clears `settings.activeProfileId` when it pointed at the burnt profile.
  */
 export async function burnProfile(id: ProfileId): Promise<void> {
-  const stores = [db.profiles, db.patris, db.palms, db.blobs, db.readings, db.milans, db.settings, db.journal];
+  const stores = [db.profiles, db.patris, db.palms, db.blobs, db.readings, db.milans, db.settings, db.journal, db.events];
   await db.transaction("rw", stores, async () => {
     const palms = await db.palms.where("profileId").equals(id).toArray();
     const blobKeys = palms.flatMap((p) => [p.originalBlobKey, p.rectifiedBlobKey]);
@@ -107,6 +111,7 @@ export async function burnProfile(id: ProfileId): Promise<void> {
     await db.patris.where("profileId").equals(id).delete();
     await db.milans.filter((m) => m.a === id || m.b === id).delete();
     await db.journal.where("profileId").equals(id).delete();
+    await db.events.where("profileId").equals(id).delete();
     await db.profiles.delete(id);
     const s = await db.settings.get("app");
     if (s && s.value.activeProfileId === id) {
@@ -402,6 +407,53 @@ export async function listJournal(profileId: ProfileId, range: { from?: string; 
 
 export async function deleteJournalEntry(profileId: ProfileId, day: string): Promise<void> {
   await db.journal.delete([profileId, day]);
+}
+
+// ─── life events (the timeline, the birth-time check) ──────────────────────────
+
+const WHEN_KEY = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
+export interface LifeEventInput {
+  /** Omit to add a new event. */
+  id?: string;
+  profileId: ProfileId;
+  /** "YYYY", "YYYY-MM" or "YYYY-MM-DD". */
+  when: string;
+  kind: LifeEventKind;
+  title?: string;
+}
+
+/** Insert or update one life event. `createdAt` is preserved on an edit. */
+export async function saveLifeEvent(input: LifeEventInput, now: number = Date.now()): Promise<LifeEventRow> {
+  if (!WHEN_KEY.test(input.when)) throw new StorageError("INVALID", `when ${input.when}`);
+  if (!LIFE_EVENT_KINDS.includes(input.kind)) throw new StorageError("INVALID", `kind ${String(input.kind)}`);
+  return guard("saveLifeEvent", () =>
+    db.transaction("rw", [db.profiles, db.events], async () => {
+      if (!(await db.profiles.get(input.profileId))) throw new StorageError("NOT_FOUND", `profile ${input.profileId}`);
+      const prev = input.id ? await db.events.get(input.id) : undefined;
+      const title = (input.title ?? "").trim().slice(0, LIFE_EVENT_TITLE_MAX);
+      const row: LifeEventRow = {
+        id: prev?.id ?? input.id ?? crypto.randomUUID(),
+        profileId: input.profileId,
+        when: input.when,
+        kind: input.kind,
+        createdAt: prev?.createdAt ?? now,
+        updatedAt: now,
+      };
+      if (title) row.title = title;
+      await db.events.put(row);
+      return row;
+    }),
+  );
+}
+
+/** A person's life events, earliest first. */
+export async function listLifeEvents(profileId: ProfileId): Promise<LifeEventRow[]> {
+  return (await db.events.where("profileId").equals(profileId).toArray()).sort((a, b) => a.when.localeCompare(b.when));
+}
+
+export async function deleteLifeEvent(id: string): Promise<void> {
+  await db.events.delete(id);
 }
 
 // ─── place cache ───────────────────────────────────────────────────────────────

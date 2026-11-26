@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { sealReferenceLeaf } from "./helpers";
 
 test("no serious or critical axe violations on the main screens", async ({ page }) => {
-  test.setTimeout(240_000); // fifteen screens, each scanned by axe; slow runners need the room
+  test.setTimeout(480_000); // some thirty screens, each scanned by axe; slow runners need the room
   const id = await sealReferenceLeaf(page);
   const routes = [
     "#/",
@@ -24,6 +24,17 @@ test("no serious or critical axe violations on the main screens", async ({ page 
     "#/festivals",
     "#/family",
     `#/journal/${id}`,
+    "#/tools",
+    `#/ask/${id}`,
+    `#/timeline/${id}`,
+    `#/dosha/${id}`,
+    "#/occasion",
+    `#/names/${id}`,
+    `#/shortlist/${id}`,
+    `#/varsha/${id}`,
+    `#/alerts/${id}`,
+    `#/rectify/${id}`,
+    "#/transfer",
     `#/year/${id}`,
     `#/report/${id}`,
     "#/explore/graha/MO",
