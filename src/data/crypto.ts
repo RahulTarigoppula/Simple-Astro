@@ -12,7 +12,8 @@
 // small, deterministic and restores every table byte-identically (see crypto.test.ts).
 
 import { db, SCHEMA_VERSION, TABLE_NAMES, type TableName } from "./db";
-import { clearPatriCache, getSettings } from "./repo";
+import { repairProfile } from "./profileGuard";
+import { clearPatriCache, getSettings, StorageError } from "./repo";
 
 export const ENVELOPE_VERSION = 1;
 export const ITERATIONS = 600_000;
@@ -317,30 +318,66 @@ export async function importPlaintext(text: string): Promise<Record<TableName, n
   const d = doc as { schema?: unknown; tables?: unknown };
   if (typeof d.schema !== "number") throw new ImportError("CORRUPT", "schema");
   if (d.schema > SCHEMA_VERSION) throw new ImportError("NEWER_FORMAT", `schema ${d.schema}`);
-  if (typeof d.tables !== "object" || d.tables === null) throw new ImportError("CORRUPT", "tables");
+  if (typeof d.tables !== "object" || d.tables === null || Array.isArray(d.tables)) throw new ImportError("CORRUPT", "tables");
   const src = d.tables as Record<string, unknown>;
+  // Every backup this app has written lists its people, even when there are none. A document
+  // without that list is not a backup, and restoring it would only empty the drawer.
+  if (!Array.isArray(src.profiles)) throw new ImportError("CORRUPT", "no list of people");
 
   const decoded = {} as Record<TableName, unknown[]>;
   for (const t of TABLE_NAMES) {
     const rows = src[t] ?? [];
     if (!Array.isArray(rows)) throw new ImportError("CORRUPT", `table ${t}`);
-    decoded[t] = rows.map(decodeValue);
+    try {
+      decoded[t] = rows.map(decodeValue);
+    } catch (e) {
+      // a Blob or byte string that does not decode
+      throw e instanceof ImportError ? e : new ImportError("CORRUPT", `table ${t}`);
+    }
+    if (decoded[t].some((r) => typeof r !== "object" || r === null)) throw new ImportError("CORRUPT", `table ${t}`);
   }
+  // People written by an older build are brought to the shape this one reads (a missing field is
+  // filled from the rest of the row); a row with no recoverable birth is left out, never guessed at.
+  decoded.profiles = decoded.profiles.map(repairProfile).filter((p) => p !== null);
 
   const counts = {} as Record<TableName, number>;
-  await db.transaction(
-    "rw",
-    TABLE_NAMES.map((t) => db.table(t)),
-    async () => {
-      for (const t of TABLE_NAMES) await db.table(t).clear();
-      for (const t of TABLE_NAMES) {
-        await db.table(t).bulkAdd(decoded[t]);
-        counts[t] = decoded[t].length;
-      }
-    },
-  );
+  try {
+    // One transaction: if any row is refused (a missing key, a full disk), nothing is cleared and
+    // nothing is added, and what was in the drawer before is still there.
+    await db.transaction(
+      "rw",
+      TABLE_NAMES.map((t) => db.table(t)),
+      async () => {
+        for (const t of TABLE_NAMES) await db.table(t).clear();
+        for (const t of TABLE_NAMES) {
+          await db.table(t).bulkAdd(decoded[t]);
+          counts[t] = decoded[t].length;
+        }
+      },
+    );
+  } catch (e) {
+    // A row the tables refuse is a damaged backup. Anything else (the device is full, storage is
+    // switched off) is not the file's fault and is passed on, so the screen can say so.
+    const names = errorNames(e);
+    if (names.includes("QuotaExceededError")) throw new StorageError("QUOTA", "restoring the backup");
+    if (names.some((n) => n === "DataError" || n === "ConstraintError" || n === "DataCloneError")) {
+      throw new ImportError("CORRUPT", e instanceof Error ? e.message : String(e));
+    }
+    throw e;
+  }
   clearPatriCache();
   return counts;
+}
+
+/** The name of an error and of every error inside it (Dexie wraps the browser's own in `inner` and `failures`). */
+function errorNames(e: unknown, depth = 0): string[] {
+  if (typeof e !== "object" || e === null || depth > 4) return [];
+  const o = e as { name?: unknown; inner?: unknown; failures?: unknown };
+  return [
+    ...(typeof o.name === "string" ? [o.name] : []),
+    ...errorNames(o.inner, depth + 1),
+    ...(Array.isArray(o.failures) ? o.failures.flatMap((f) => errorNames(f, depth + 1)) : []),
+  ];
 }
 
 /** Decrypt and restore a wax envelope, replacing everything in the drawer. */

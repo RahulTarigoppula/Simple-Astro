@@ -1,5 +1,6 @@
 // Today: the first screen answers "how is my day?" for the chosen person, then offers the doors to
 // everything else. With nobody added yet it is a short welcome with one thing to do.
+
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useActiveProfile, useHere, usePatri, useProfiles, useSettings } from "../../app/hooks";
@@ -11,6 +12,7 @@ import { ReadAloud } from "../../components/ui/ReadAloud";
 import { SkyScene, skyPhase } from "../../components/ui/SkyScene";
 import { GRAHA_LORE } from "../../data/lore";
 import { nakBoth } from "../../data/regional";
+import { dtf } from "../../engine/dtf";
 import { type Forecast, forecast, periodBounds } from "../../engine/forecast";
 import { horas } from "../../engine/muhurta";
 import { computePanchang } from "../../engine/panchang";
@@ -36,9 +38,8 @@ import {
   IconStory,
   IconToday,
 } from "../chowki/icons";
-import { SkyEvents } from "../cosmic/SkyEvents";
 import { FamilyTeaser } from "../family/FamilyTeaser";
-import { HereLine, townOf } from "../here/HereSheet";
+import { HereLine } from "../here/HereSheet";
 import { JournalPrompt } from "../journal/JournalPrompt";
 import { ShareButton } from "../share/ShareCard";
 import { TimelineTeaser } from "../timeline/TimelineTeaser";
@@ -50,8 +51,7 @@ import "./home.css";
 const areaTone = (s: number) => (s >= 0.35 ? "bright" : s >= 0 ? "steady" : s >= -0.35 ? "mixed" : "testing");
 const pct = (score: number) => Math.round(((score + 1) / 2) * 100);
 
-const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone }).format(ms);
+const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions) => dtf(zone, o).format(ms);
 const t12 = (ms: number, zone: string) => fmt(ms, zone, { hour: "numeric", minute: "2-digit", hour12: true });
 const hourIn = (ms: number, zone: string) => Number(fmt(ms, zone, { hour: "2-digit", hour12: false })) % 24;
 const english = (id: string) => GRAHA_LORE.find((g) => g.id === id)?.english ?? "";
@@ -233,7 +233,7 @@ function forgetDay(): void {
 /** The day for one person: the sky hero and the blocks under it. Null until the day is known. */
 function useDayView(profile: Profile | null, patri: Patri | null, settings: Settings, now: number): DayView | null {
   // Where the reader is now (the birthplace until they say otherwise): never the chart's own place.
-  const { lat, lon, zone, name: placeName } = useHere(profile);
+  const { lat, lon, zone } = useHere(profile);
   const { t: tr, lang } = useT();
   const [dayStart] = periodBounds("day", now, zone);
 
@@ -358,10 +358,12 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
             <b>
               <CountUp value={pct(f.score)} />
             </b>{" "}
-            {tr("home.of100")} · {tr(`home.hint.${f.tone}`)}
+            {tr("home.of100")}
           </p>
         </div>
       </div>
+      {/* Under the picture, not on it: in every language the line has the whole width and never meets the arc. */}
+      <p className="sky-hero__hint">{tr(`home.hint.${f.tone}`)}</p>
       <p className="sky-hero__line" lang={headline === null && lang !== "en" ? "en" : undefined}>
         {headline ?? f.headline}
       </p>
@@ -590,7 +592,6 @@ function useDayView(profile: Profile | null, patri: Patri | null, settings: Sett
       </Reveal>
 
       <AlertsCard profile={profile} />
-      <SkyEvents nowMs={now} place={{ lat, lon, name: townOf(placeName) }} zone={zone} preset={settings.preset} limit={2} />
     </>
   );
   return { hero, sky: skyPhase(now, p.sunriseMs, p.sunsetMs), body };

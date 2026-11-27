@@ -152,10 +152,11 @@ export function resolveBirthMoment(input: BirthInput): BirthMoment {
         `this clock time happened twice in ${zone} (${offsets.map(formatOffset).join(" / ")}); choose the clock offset by hand`,
       );
     }
-    const dt = DateTime.fromObject({ year: y, month: mo, day: d, hour: h, minute: mi }, { zone });
-    if (!dt.isValid) throw new EngineError("TIME_INVALID", dt.invalidExplanation ?? "bad local time");
-    utcMs = dt.toMillis();
-    offsetMin = dt.offset;
+    // The instant is the wall clock minus the one offset under which it occurs. (Luxon's own
+    // wall-clock resolution guesses, and near a change to or from a local mean time with odd seconds,
+    // Apia on 1 January 1911 for one, it lands minutes away, on a clock time nobody wrote down.)
+    offsetMin = offsets[0] as number;
+    utcMs = Math.round(Date.UTC(y, mo - 1, d, h, mi) - offsetMin * 60_000);
     offsetSource = "tzdb";
   }
 

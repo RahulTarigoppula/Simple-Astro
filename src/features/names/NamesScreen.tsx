@@ -12,10 +12,10 @@ import type { BabyName, NameGender } from "../../data/names";
 import { nakName } from "../../data/regional";
 import { NAKSHATRA_NAMES } from "../../data/tables/names";
 import { moonTransitAt } from "../../engine/gochar";
-import { NAME_SOUNDS, nameSounds } from "../../engine/namesounds";
+import { alsoReadAs, NAME_SOUNDS, nameSounds } from "../../engine/namesounds";
 import { nameNumber } from "../../engine/profile";
 import { NameSky } from "./NameSky";
-import { shareText, type TextShare, useShortlist } from "./shortlist";
+import { shareText, type TextShare, useJoinedChoice, useShortlist } from "./shortlist";
 import "./names.css";
 
 type Lib = typeof import("../../data/names");
@@ -105,28 +105,35 @@ function NameButton({
   hearted,
   showSound,
   onOpen,
+  onHeart,
 }: {
   n: BabyName;
   hearted: boolean;
   showSound?: boolean;
   onOpen: (n: BabyName) => void;
+  onHeart: (name: string) => void;
 }) {
+  const how = n.joined ? `opens ${n.joined}` : showSound ? `begins with ${n.readAs ?? n.sound}` : "";
   return (
-    <button type="button" className="nm-name" aria-haspopup="dialog" onClick={() => onOpen(n)}>
-      <span className="nm-name__top">
+    <div className="nm-cell">
+      <button type="button" className="nm-name" aria-haspopup="dialog" onClick={() => onOpen(n)}>
         <span className="nm-name__n">{n.name}</span>
-        {hearted ? (
-          <span className="nm-name__heart">
-            <Heart on size={15} />
-            <span className="nm-sr">on your shortlist</span>
-          </span>
-        ) : null}
-      </span>
-      <span className="nm-name__d">
-        <span lang="hi">{n.deva}</span> · {showSound ? `begins with ${n.sound}` : GENDER_WORD[n.gender]}
-      </span>
-      <span className="nm-name__m">{n.meaning}</span>
-    </button>
+        <span className="nm-name__d">
+          <span lang="hi">{n.deva}</span> · {how && showSound ? how : GENDER_WORD[n.gender]}
+          {how && !showSound ? ` · ${how}` : ""}
+        </span>
+        <span className="nm-name__m">{n.meaning}</span>
+      </button>
+      <button
+        type="button"
+        className={hearted ? "nm-heart is-on" : "nm-heart"}
+        aria-pressed={hearted}
+        aria-label={hearted ? `Take ${n.name} off the shortlist` : `Add ${n.name} to the shortlist`}
+        onClick={() => onHeart(n.name)}
+      >
+        <Heart on={hearted} size={19} />
+      </button>
+    </div>
   );
 }
 
@@ -187,6 +194,7 @@ export default function NamesScreen() {
   const [open, setOpen] = useState<BabyName | null>(null);
   const [shareNote, setShareNote] = useState("");
   const shortlist = useShortlist(person?.id);
+  const [withJoined, setWithJoined] = useJoinedChoice();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new sound starts the list from its top
   useEffect(() => {
@@ -209,18 +217,42 @@ export default function NamesScreen() {
       q,
     );
   }, [lib, listed, filter, q]);
+  // Names that open with a joined sound (Pr, Shr, Kr) are no part of the old table: a separate, optional group.
+  const joinedHere = useMemo(() => (lib ? lib.joinedFor(listSound) : []), [lib, listSound]);
+  const joinedShown = useMemo(() => {
+    if (!lib || !withJoined) return [];
+    return lib.searchNames(
+      joinedHere.filter((n) => ofGender(n, filter)),
+      q,
+    );
+  }, [lib, withJoined, joinedHere, filter, q]);
+  // Many almanacs read the five Va sounds as Ba: those names sit under the same sound, in a group of their own.
+  const readAs = alsoReadAs(listSound);
+  const alsoHere = useMemo(() => (lib ? lib.alsoReadFor(listSound) : []), [lib, listSound]);
+  const alsoShown = useMemo(() => {
+    if (!lib) return [];
+    return lib.searchNames(
+      alsoHere.filter((n) => ofGender(n, filter)),
+      q,
+    );
+  }, [lib, alsoHere, filter, q]);
+  const joinedOpenings = [...new Set(joinedHere.map((n) => n.joined ?? ""))].slice(0, 3).join(", ");
   const elsewhere = useMemo(() => {
     if (!lib || q.length < 2) return [];
     return lib.searchNames(
-      lib.ALL_NAMES.filter((n) => n.sound !== listSound),
+      [
+        ...lib.ALL_NAMES.filter((n) => n.sound !== listSound),
+        ...lib.B_NAMES.filter((n) => n.sound !== listSound),
+        ...lib.JOINED_NAMES.filter((n) => !withJoined || n.sound !== listSound),
+      ],
       q,
     );
-  }, [lib, listSound, q]);
+  }, [lib, listSound, q, withJoined]);
   const elsewhereShown = elsewhere.filter((n) => ofGender(n, filter)).slice(0, 8);
 
   const hearted = useMemo(() => {
     if (!lib) return [];
-    const byName = new Map(lib.ALL_NAMES.map((n) => [n.name, n]));
+    const byName = new Map([...lib.ALL_NAMES, ...lib.B_NAMES, ...lib.JOINED_NAMES].map((n) => [n.name, n]));
     return shortlist.list.map((name) => byName.get(name)).filter((n): n is BabyName => !!n);
   }, [lib, shortlist.list]);
 
@@ -431,7 +463,7 @@ export default function NamesScreen() {
                 <i className="v-sk--line" style={{ "--w": "72%" } as React.CSSProperties} />
               </div>
             </div>
-          ) : listed.length ? (
+          ) : listed.length || joinedHere.length || alsoHere.length ? (
             <>
               <div className="nm-tools">
                 <div
@@ -476,11 +508,11 @@ export default function NamesScreen() {
                 <ul className="nm-list" aria-labelledby="nm-list-h">
                   {matches.slice(0, shown).map((n) => (
                     <li key={n.name}>
-                      <NameButton n={n} hearted={shortlist.has(n.name)} onOpen={setOpen} />
+                      <NameButton n={n} hearted={shortlist.has(n.name)} onOpen={setOpen} onHeart={shortlist.toggle} />
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : !listed.length ? null : (
                 <p className="v-note" role="status">
                   {q
                     ? `No name beginning with ${listSound} matches “${q}”${filter === "all" ? "" : " in this group"}.`
@@ -494,6 +526,68 @@ export default function NamesScreen() {
                   Show all {matches.length} names
                 </button>
               ) : null}
+              {readAs && alsoHere.length ? (
+                <section className="nm-also" aria-labelledby="nm-also-h">
+                  <h3 id="nm-also-h">Names that begin with {readAs}</h3>
+                  <p className="v-small v-muted nm-joined__why">
+                    Many almanacs read {listSound} as {readAs}, since the two are said alike in much of the north. The table itself has only{" "}
+                    {listSound}; families who follow that reading choose from these too.
+                  </p>
+                  {alsoShown.length ? (
+                    <ul className="nm-list" aria-label={`The ${readAs} names, as many almanacs read ${listSound}`}>
+                      {alsoShown.map((n) => (
+                        <li key={n.name}>
+                          <NameButton n={n} hearted={shortlist.has(n.name)} onOpen={setOpen} onHeart={shortlist.toggle} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="v-note">
+                      {q
+                        ? `No name beginning with ${readAs} matches “${q}”${filter === "all" ? "" : " in this group"}.`
+                        : `No ${readAs} names in this group. See All.`}
+                    </p>
+                  )}
+                </section>
+              ) : null}
+              {joinedHere.length ? (
+                <section className="nm-joined" aria-labelledby="nm-joined-h">
+                  <button
+                    type="button"
+                    role="switch"
+                    className="nm-switch"
+                    aria-checked={withJoined}
+                    onClick={() => setWithJoined(!withJoined)}
+                  >
+                    <i aria-hidden="true" />
+                    <span id="nm-joined-h">
+                      Include {joinedHere.length === 1 ? "the 1 name" : `the ${joinedHere.length} names`} that begin with a joined sound{" "}
+                      <span className="nm-switch__eg">({joinedOpenings})</span>
+                    </span>
+                  </button>
+                  <p className="v-small v-muted nm-joined__why">
+                    The old table lists no joined sounds. A modern habit, not a classical rule, files such a name by its first consonant and
+                    the vowel after it: {joinedHere[0]?.name} with {listSound}. Not every astrologer agrees.
+                  </p>
+                  {withJoined ? (
+                    joinedShown.length ? (
+                      <ul className="nm-list" aria-label={`Names with a joined sound, filed with ${listSound} by a modern habit`}>
+                        {joinedShown.map((n) => (
+                          <li key={n.name}>
+                            <NameButton n={n} hearted={shortlist.has(n.name)} onOpen={setOpen} onHeart={shortlist.toggle} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="v-note" role="status">
+                        {q
+                          ? `None of these matches “${q}”${filter === "all" ? "" : " in this group"}.`
+                          : "None of these is in this group. See All."}
+                      </p>
+                    )
+                  ) : null}
+                </section>
+              ) : null}
             </>
           ) : null}
 
@@ -503,7 +597,7 @@ export default function NamesScreen() {
               <ul className="nm-list">
                 {elsewhereShown.map((n) => (
                   <li key={n.name}>
-                    <NameButton n={n} hearted={shortlist.has(n.name)} showSound onOpen={setOpen} />
+                    <NameButton n={n} hearted={shortlist.has(n.name)} showSound onOpen={setOpen} onHeart={shortlist.toggle} />
                   </li>
                 ))}
               </ul>
@@ -540,10 +634,21 @@ export default function NamesScreen() {
               Many families choose freely: for a grandparent, for a deity, or simply a name they love. Some keep the star's sound for a
               second name used at ceremonies. Nothing here says what a child must be called.
             </p>
+            <p>
+              The table has no Ba, Bi or Bu either. Many almanacs, above all in the north where the two are said alike, read Rohiṇī's Va,
+              Vi, Vu and Mṛgaśīrṣa's Ve, Vo as Ba, Bi, Bu, Be, Bo. Names that begin with B are listed under those sounds, in a group of
+              their own that says so.
+            </p>
+            <p>
+              The table has no joined sounds: nothing for Pra, Shri, Kṛ or Swā. Naming sites and many astrologers today file such a name by
+              its first consonant and the vowel that follows, so Pranav goes with Pa and Kṛshṇa with Ki. That is a modern habit, not part of
+              the table, and not everyone follows it; some such names (Shruti, Dhruv, Jyoti) then fall on a sound the table does not have at
+              all. Here they are kept as a separate group you can switch on, and search finds them all.
+            </p>
             <p className="v-muted">
-              About the list{lib ? `: ${lib.ALL_NAMES.length} names` : ""} from Sanskrit, Tamil, Telugu and other Indian languages, each
-              with a meaning that is well attested. A name whose meaning is doubtful is left out, and so are names that open with two
-              consonants together (Pra, Shri, Kri), which have no place in the old table.
+              About the list{lib ? `: ${lib.ALL_NAMES.length} names` : ""} from Sanskrit, Tamil, Telugu and other Indian languages
+              {lib ? `, and ${lib.JOINED_NAMES.length} more that begin with a joined sound` : ""}, each with a meaning that is well
+              attested. A name whose meaning is doubtful is left out.
             </p>
           </div>
         </details>
@@ -580,8 +685,15 @@ export default function NamesScreen() {
               <div>
                 <dt>Begins with</dt>
                 <dd>
-                  {open.sound}
-                  {openQuarters.length ? `: the sound of ${openQuarters.join(" and ")}` : ""}
+                  {open.readAs
+                    ? `${open.readAs}. The old table has no ${open.readAs}; many almanacs read its ${open.sound} that way${
+                        openQuarters.length ? `: ${openQuarters.join(" and ")}` : ""
+                      }.`
+                    : open.joined
+                      ? `${open.joined}, a joined sound the old table does not list. By a modern habit (first consonant, next vowel) it goes with ${open.sound}${
+                          openQuarters.length ? `: ${openQuarters.join(" and ")}` : ", which is not one of the table's 108 sounds"
+                        }.`
+                      : `${open.sound}${openQuarters.length ? `: the sound of ${openQuarters.join(" and ")}` : ""}`}
                 </dd>
               </div>
               {openNumber && openNumber.letters > 0 ? (

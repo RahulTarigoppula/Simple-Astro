@@ -226,7 +226,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
       "Your birth chart, in plain words",
       "chart",
       `/patri/${a}`,
-      "birth chart, horoscope, kundli, kundali, janam patri, janma patrika, jatakam, natal chart, about you, about me, rising sign, lagna, ascendant",
+      "birth chart, horoscope, kundli, kundali, janam patri, janma patrika, jatakam, jathagam, jathakam, jadhagam, natal chart, about you, about me, rising sign, lagna, ascendant",
     );
     screen(
       "chart-chapters",
@@ -274,7 +274,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
       "Today for you, hour by hour",
       "forecast",
       `/forecast/${a}`,
-      "day ahead, today, daily forecast, prediction, horoscope, what is coming, future, life areas, work, love, good times",
+      "day ahead, today, daily forecast, prediction, horoscope, what is coming, future, life areas, work, love, money, wealth, health, energy, luck, lucky colour, lucky color, good times",
     );
     screen(
       "forecast-week",
@@ -339,7 +339,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
     "Everyone's day on one screen",
     "family",
     "/family",
-    "household, everyone, together, all of us, relatives, home, family day",
+    "household, everyone, together, all of us, relatives, home, family day, parents, mother, father, son, daughter",
   );
   screen(
     "journal",
@@ -405,7 +405,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
       "A plain answer, with the reasons, to what you would ask an astrologer",
       "ask",
       `/ask/${a}`,
-      "question, ask, astrologer, career, job change, marriage timing, when will i marry, abroad, foreign, study, prashna, answer, consult",
+      "question, ask, astrologer, career, job change, marriage timing, when will i marry, get married, married, children, child, kids, money, property, abroad, foreign, study, prashna, answer, consult",
     );
     screen(
       "timeline",
@@ -445,7 +445,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
       "Saturn, Jupiter and the nodes changing sign, explained for your chart",
       "bell",
       `/alerts/${a}`,
-      "transit, gochar, saturn transit, shani peyarchi, guru peyarchi, jupiter transit, rahu ketu transit, retrograde, vakri, eclipse, grahan, what is changing",
+      "alerts, changes, transit, gochar, saturn transit, shani peyarchi, guru peyarchi, jupiter transit, rahu ketu transit, retrograde, vakri, eclipse, grahan, what is changing",
     );
     screen(
       "rectify",
@@ -561,7 +561,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
       "Change the date, time or place of birth",
       "add",
       `/leaf/${a}/edit`,
-      "change birth time, correct, fix, update, rename, birth place, wrong time, tradition, language, regional names, telugu, tamil, hindi",
+      "change birth time, correct, fix, update, rename, birth place, wrong time, tradition, regional names",
     );
   }
   screen(
@@ -570,7 +570,7 @@ export function buildIndex(ctx: FindContext): FindItem[] {
     "Look, sound, your data and backups",
     "settings",
     "/drawer",
-    "options, preferences, theme, dark, light, night, day, look, appearance, backup, restore, export, import, encrypted, password, delete everything, erase, privacy, sound, motion, haptics, chart style, north, south, ayanamsa, lahiri, numerals, where you are now, location, place, advanced, version",
+    "options, preferences, language, english, telugu, hindi, tamil, theme, dark mode, light mode, dark, light, text size, font size, bigger text, large text, night, day, look, appearance, backup, restore, export, import, encrypted, password, delete everything, erase, privacy, sound, motion, haptics, chart style, north, south, ayanamsa, lahiri, numerals, where you are now, location, place, city, town, advanced, version",
   );
   screen(
     "guide",

@@ -528,3 +528,20 @@ a.home-made:hover {
 .sky-hero .v-actions .v-iconbtn {
   flex: none;
 }
+
+/* The day in one short line, under the picture: it has the whole width in every language. */
+.sky-hero__hint {
+  margin: 14px 0 0;
+  font: 600 1.125rem / 1.35 var(--font-body);
+  text-wrap: balance;
+}
+.sky-hero__hint + .sky-hero__line {
+  margin-top: 6px;
+}
+/* A narrow phone: the two worded buttons share a row, the two round ones sit under them. */
+@media (max-width: 359px) {
+  .sky-hero:not(.sky-hero--welcome) .v-actions .v-btn {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+}

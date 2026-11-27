@@ -4,6 +4,28 @@ Written 2026-10-06 at the end of the first build session. The code, tests, CI wo
 Android shell are in this repository and committed on `main` locally. **Nothing has been pushed
 anywhere**, creating a public repo, a keystore and secrets needs your accounts and your decisions.
 
+## 0000000. Version 5.1.0 (2026-11-27): the quality pass
+
+You asked to finish what the hand-off left open and whether 5.0 was the best it could be. It was not. Eight reviews went through the whole app; what they found and fixed is the 5.1.0 entry of `CHANGELOG.md`. `release/Vyomaphala-5.1.0.apk` (versionCode 510) is signed with the same key. The brief is `docs/AGENT-BRIEF-V51.md`.
+
+From the 5.0 list, now done: occasion dates compared with a published almanac (78 of Drik's 96 wedding dates for 2027; see `docs/VERIFICATION-LOG.md`); the porutham tables re-read against two sources (Dina was wrong); name meanings read through once (9 corrected, 2 removed); joined-sound and B names added; the add-person draft survives closing the app; the flaky browser test.
+
+**Still only you can do:**
+- **The phone checks**: reminders, the widget, read aloud, QR scanning, the camera. This PC had too little free memory to run an Android emulator.
+- **The Telugu, Hindi and Tamil wording.** Only layout was fixed, not wording.
+- **Name meanings**: the read-through was from knowledge, not a dictionary; the 244 added names were not web-checked.
+
+Decisions taken (all reversible):
+- **Tuesday weddings are shown** (counted against, never Strong) because the published lists print them.
+- **Joined sounds** go by the first consonant and the next vowel, "ṛ" read as "ri" (Krishna under Ki). Telugu speakers say "kru"; that reading is not offered. 22 such names reduce to sounds the table lacks and appear only in search.
+- **B names** sit under Va, Vi, Vu, Ve, Vo. The Rohiṇī reading is sourced; Ve/Vo as Be/Bo for Mṛgaśira is from knowledge only.
+- **"Coming up in the sky" left Home** (it is on the almanac and Festivals) to shorten the first screen.
+- **Ask keeps the day's slow-planet sky** in `localStorage` (`vyom-ask-sky`); the add-person draft is `vyom-leaf-draft`; unreadable saved people go to `vyom-unreadable-people`. All are removed by "Delete everything".
+- **Libraries are in their own file** so an update does not re-download them; this made the first-load script 4 kB larger (317 kB; the limit is now 325 kB).
+- **Planet pages still list each planet's gem and mantra** as lore. Say if you want them gone.
+
+Known and left: Home, Pick and Occasion use a stand-in day near the poles without saying so (only the almanac says it); the yearly chart has no year lord; the Names star picker text is cut at 320 px; most screens were re-shot after fixing only in the dark theme at phone width; Vashya (porutham) has no second source.
+
 ## 000000. Version 5.0.0 (2026-11-27): the alternative to paying an astrologer
 
 You asked for everything in the plan that would make this a real alternative to AstroTalk-style apps, without forgetting looks and speed. All thirteen features are in; the list is the 5.0.0 entry of `CHANGELOG.md`. `release/Vyomaphala-5.0.0.apk` (versionCode 500) is signed with the same key. How the work was split is in `docs/AGENT-BRIEF-V5.md`.

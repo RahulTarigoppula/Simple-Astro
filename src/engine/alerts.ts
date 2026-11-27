@@ -8,12 +8,14 @@
 // holds (`GOCHAR_FAVOURABLE`, Phaladīpikā ch. 26): a passage is "supportive" when the house counted
 // from the natal Moon is in that planet's list, otherwise it is "a time for patience". Stations,
 // eclipses and chapter changes are described, never judged.
+
 import { GRAHA_ENGLISH, GRAHA_NAMES, SIGN_NAMES, SIGN_WESTERN } from "../data/tables/names";
 import { CHAPTER_SHORT } from "../data/traits";
 import { ayanamsa } from "./ayanamsa";
 import { houseFrom } from "./chart-helpers";
 import { CITE } from "./citations";
 import { currentDasha, DASHA_YEARS } from "./dasha";
+import { dtf } from "./dtf";
 import { astronomyEngineEphemeris, astroTime } from "./ephemeris";
 import { type SkyEvent, skyEvents } from "./events";
 import { GRAHA_THEME, ord } from "./forecast";
@@ -124,8 +126,7 @@ const S = (s: SignIdx): string => SIGN_WESTERN[s] ?? "";
 const plain = (house: number): string => HOUSE_PLAIN[house - 1] ?? "";
 const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone }).format(ms);
+const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions): string => dtf(zone, o).format(ms);
 const dateLong = (ms: number, zone: string): string => fmt(ms, zone, { day: "numeric", month: "long", year: "numeric" });
 const dateShort = (ms: number, zone: string): string => fmt(ms, zone, { day: "numeric", month: "short" });
 const monthYear = (ms: number, zone: string): string => fmt(ms, zone, { month: "long", year: "numeric" });

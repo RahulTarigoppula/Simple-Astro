@@ -3,7 +3,7 @@
 import { DateTime } from "luxon";
 import { nameList, type OccasionDay, occasionOf } from "../../engine/occasion";
 import { safeZone } from "../../engine/time";
-import { fmt, span12, TONE_WORD } from "../forecast/util";
+import { fmt, span12, TONE_WORD, t12 } from "../forecast/util";
 
 export const WINDOWS = [
   { m: 1, label: "1 month", words: "the next month" },
@@ -35,6 +35,24 @@ export function oneLine(d: OccasionDay): string {
   return lead?.text ?? "";
 }
 
+/**
+ * When the star and lunar day of a wedding or housewarming date hold: "all day and night",
+ * "4:10 pm to 3:05 am next morning", "after midnight, 1:20 am to 6:40 am". Empty where the day is read at noon.
+ */
+export function holdWords(d: OccasionDay, zone: string): string {
+  const h = d.hold;
+  if (!h) return "";
+  if (h.startMs <= d.sky.sunriseMs + 60_000 && h.endMs >= d.sky.nextSunriseMs - 60_000) return "all day and night";
+  const z = safeZone(zone);
+  const day = (ms: number) => DateTime.fromMillis(ms, { zone: z }).toISODate();
+  const own = day(d.noonMs);
+  // a stretch that ends exactly at the next sunrise is said as "until sunrise"
+  const toSunrise = h.endMs >= d.sky.nextSunriseMs - 60_000;
+  const end = toSunrise ? "the next sunrise" : `${t12(h.endMs, zone)}${day(h.endMs) !== own ? " next morning" : ""}`;
+  if (h.startMs <= d.sky.sunriseMs + 60_000) return `sunrise to ${end}`;
+  return `${day(h.startMs) !== own ? "after midnight, " : ""}${t12(h.startMs, zone)} to ${end}`;
+}
+
 export const isoDay = (ms: number, zone: string): string => DateTime.fromMillis(ms, { zone: safeZone(zone) }).toISODate() ?? "";
 /** "Friday 20 November", with the year when it is not this one. */
 export function dateName(ms: number, zone: string, nowMs: number): string {
@@ -58,6 +76,10 @@ export function shareText(d: OccasionDay, zone: string, place: string): string {
       ...d.people.map(
         (p) => `${p.name}: ${p.stand === "aside" ? "set aside" : p.stand === "favoured" ? "favoured" : "fair"} (${p.text.toLowerCase()})`,
       ),
+    );
+  if (d.hold && !d.excluded.length)
+    lines.push(
+      `The star and lunar day hold: ${holdWords(d, zone)}${place ? `, ${place} time` : ""} (${d.sky.star.name}, ${d.sky.tithi.name})`,
     );
   if (d.window) lines.push(`Best time: ${span12(d.window.startMs, d.window.endMs, zone)}${place ? `, ${place} time` : ""}`);
   if (d.for.length)

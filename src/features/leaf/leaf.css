@@ -653,3 +653,8 @@
     max-width: 560px;
   }
 }
+
+/* A long placeholder ("Search to change the place...") ends in an ellipsis on a narrow phone, not a cut letter */
+#leaf-place {
+  text-overflow: ellipsis;
+}

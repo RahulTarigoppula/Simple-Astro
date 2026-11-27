@@ -497,6 +497,9 @@
   background: rgba(var(--tint), 0.06);
   font-size: 0.9375rem;
 }
+.tml-evlist .tml-undo {
+  margin: 8px 0;
+}
 .tml-add {
   display: flex;
   flex-direction: column;

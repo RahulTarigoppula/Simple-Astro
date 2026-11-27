@@ -3,6 +3,7 @@
 
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { HandCapture, MilanResult, PalmReading, Patri, Place, Profile, ProfileId, Settings } from "../engine/types";
+import { repairProfile } from "./profileGuard";
 
 export const DB_NAME = "chowki";
 /** Bumped together with a new `db.version(n)` block + upgrade function + migration test. */
@@ -148,7 +149,61 @@ export class ChowkiDB extends Dexie {
     // Only the new store is declared; Dexie carries the version-1 stores and their rows over untouched.
     this.version(2).stores({ journal: SCHEMA_V2.journal });
     this.version(3).stores({ events: SCHEMA_V3.events });
+    // Once per opening, before anything else reads: make every saved person readable (see `mendPeople`).
+    this.on("ready", () => mendPeople(this));
+    // Another tab or window has a newer build that needs a newer database. Dexie closes this
+    // connection so that one can go on; this tab then has nothing to read with, so it starts again
+    // on the new build rather than failing on its next query.
+    this.on("versionchange", () => {
+      this.close();
+      if (typeof window !== "undefined" && typeof window.location?.reload === "function") window.location.reload();
+    });
   }
+}
+
+/** Where people that could not be read are set aside (as JSON), so nothing is thrown away unseen. */
+export const UNREADABLE_KEY = "vyom-unreadable-people";
+
+/**
+ * Bring every saved person to the shape the screens read. Rows from older builds, an old backup or
+ * a hand edit can lack a field (a missing `updatedAt` even hides the person from every list); one
+ * such row used to stop every screen that lists people. A row is rewritten only when it needs it.
+ * A row whose birth cannot be recovered at all is set aside under `UNREADABLE_KEY` and removed from
+ * the list. A failure here never stops the database opening.
+ */
+export async function mendPeople(d: ChowkiDB): Promise<{ mended: number; setAside: number }> {
+  const out = { mended: 0, setAside: 0 };
+  try {
+    await d.transaction("rw", [d.profiles, d.patris, d.settings], async () => {
+      const lost: unknown[] = [];
+      await d.profiles.toCollection().modify((row, ref) => {
+        const fixed = repairProfile(row);
+        if (fixed === row) return;
+        if (fixed) {
+          ref.value = fixed;
+          out.mended++;
+        } else {
+          lost.push(row);
+          delete (ref as { value?: unknown }).value;
+          out.setAside++;
+        }
+      });
+      // a settings row with nothing in it reads as "no settings yet"
+      const s = (await d.settings.get("app")) as { value?: unknown } | undefined;
+      if (s && (typeof s.value !== "object" || s.value === null)) await d.settings.delete("app");
+      if (lost.length) {
+        try {
+          const kept = JSON.parse(localStorage.getItem(UNREADABLE_KEY) ?? "[]") as unknown[];
+          localStorage.setItem(UNREADABLE_KEY, JSON.stringify([...(Array.isArray(kept) ? kept : []), ...lost].slice(-20)));
+        } catch {
+          // nowhere to set them aside
+        }
+      }
+    });
+  } catch {
+    // the database opens regardless; a row that still cannot be read meets the error page, not a blank one
+  }
+  return out;
 }
 
 export const db = new ChowkiDB();

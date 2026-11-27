@@ -1,6 +1,8 @@
 // "Your days": the pure part. Day keys, the four words, what "agreed" means, the sentence on the band,
 // the calendar grid and which question (if any) the home card asks. No storage, no clock of its own.
+
 import type { JournalMood, JournalRow, JournalTone } from "../../data/db";
+import { dtf } from "../../engine/dtf";
 import { periodBounds } from "../../engine/forecast";
 import { safeZone } from "../../engine/time";
 import { TONE_WORD } from "../forecast/util";
@@ -51,7 +53,7 @@ export function noonMs(day: string, zone: string): number {
 /** "Mon 16 Nov" (or with the year / long forms via `o`). */
 export function dayLabel(day: string, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
   const [y, m, d] = parts(day);
-  return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(Date.UTC(y, m - 1, d, 12));
+  return dtf("UTC", o).format(Date.UTC(y, m - 1, d, 12));
 }
 
 // ─── agreement ─────────────────────────────────────────────────────────────────

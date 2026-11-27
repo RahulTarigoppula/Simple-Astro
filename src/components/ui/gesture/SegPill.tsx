@@ -24,18 +24,22 @@ export function SegPill({ id, className = "v-seg__pill" }: { id: string; classNa
 export function useKeepInView(box: React.RefObject<HTMLElement | null>, selected: string): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the selection changes
   useEffect(() => {
-    const el = box.current;
-    const on = el?.querySelector<HTMLElement>(
-      "[aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']",
-    );
-    if (!el || !on || el.scrollWidth <= el.clientWidth + 1 || typeof el.scrollTo !== "function") return;
-    const pad = 24;
-    const left = on.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
-    let to = el.scrollLeft;
-    if (left - pad < el.scrollLeft) to = left - pad;
-    else if (left + on.offsetWidth + pad > el.scrollLeft + el.clientWidth) to = left + on.offsetWidth + pad - el.clientWidth;
-    if (to === el.scrollLeft) return;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-    el.scrollTo({ left: Math.max(0, to), behavior: calm ? "auto" : "smooth" });
+    // Measured on the next frame, so opening a screen never waits on a forced layout.
+    const frame = requestAnimationFrame(() => {
+      const el = box.current;
+      const on = el?.querySelector<HTMLElement>(
+        "[aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']",
+      );
+      if (!el || !on || el.scrollWidth <= el.clientWidth + 1 || typeof el.scrollTo !== "function") return;
+      const pad = 24;
+      const left = on.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+      let to = el.scrollLeft;
+      if (left - pad < el.scrollLeft) to = left - pad;
+      else if (left + on.offsetWidth + pad > el.scrollLeft + el.clientWidth) to = left + on.offsetWidth + pad - el.clientWidth;
+      if (to === el.scrollLeft) return;
+      const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+      el.scrollTo({ left: Math.max(0, to), behavior: calm ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [box, selected]);
 }

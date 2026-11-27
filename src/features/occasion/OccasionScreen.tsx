@@ -40,6 +40,7 @@ import {
   dateName,
   daysInWindow,
   forWhom,
+  holdWords,
   isoDay,
   oneLine,
   sendText,
@@ -187,6 +188,7 @@ function DateCard({
             <span className="oc-when">{whenWord(index)}</span>
           </p>
           <p className="oc-card__line">{oneLine(d)}</p>
+          {d.hold && !out ? <p className="oc-card__time">Star and lunar day hold {holdWords(d, zone)}</p> : null}
           {w && !out ? <p className="oc-card__time">Best time {span12(w.startMs, w.endMs, zone)}</p> : null}
         </div>
       </div>
@@ -362,8 +364,14 @@ export default function OccasionScreen() {
                 <p className="oc-hero__score">
                   <b>{wordOf(best)}</b> · {whenWord(indexOf(best))} · {forWhom(names)}
                 </p>
+                <p className="oc-hero__why">{oneLine(best)}</p>
                 <p className="oc-hero__sub">
                   The Moon that day: {best.sky.tithi.name}, in {best.sky.star.name}
+                  {best.hold
+                    ? ` · holds ${holdWords(best, zone)}`
+                    : best.window
+                      ? ` · best time ${span12(best.window.startMs, best.window.endMs, zone)}`
+                      : ""}
                 </p>
               </>
             ) : (
@@ -647,9 +655,15 @@ export default function OccasionScreen() {
             </ul>
             <p className="v-small v-muted">
               A day is called Strong only when its star is one the occasion favours, neither the lunar day nor the weekday counts against
-              it, and it is set aside for nobody involved. Not weighed here: the exact minute and the sign rising at it (lagna), the charts
-              of the people beyond their Moon, and your family's own custom. Sources: {CITATIONS.manual.text} ({CITATIONS.manual.ref}) and
-              the muhūrta lists of printed almanacs. Where almanacs differ, the rule is marked.
+              it, it is set aside for nobody involved, and no regional custom is noted on it. Not weighed here: the exact minute and the
+              sign rising at it (lagna),{" "}
+              {occasion.id === "wedding" ? "the finer flaws a printed wedding almanac also checks (lattā, pāta, vedha and the like), " : ""}
+              the charts of the people beyond their Moon, and your family's own custom.
+              {occasion.id === "wedding"
+                ? " Compared with a published 2027 wedding list for New Delhi, about four in five of its dates are offered here; most of the rest fall on lunar days the manuals leave out."
+                : ""}{" "}
+              Sources: {CITATIONS.manual.text} ({CITATIONS.manual.ref}) and the muhūrta lists of printed almanacs. Where almanacs differ,
+              the rule is marked.
             </p>
           </div>
         </details>

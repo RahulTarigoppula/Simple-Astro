@@ -871,8 +871,8 @@ function saturnReason(x: Ctx): Scored {
   if (GOCHAR_FAVOURABLE.SA.includes(h)) {
     text = `Saturn is passing through the ${ord(h)} sign from your Moon, one of its three kind places, where steady effort is read as paying off.`;
   } else if (SADE.includes(h)) {
-    const third = h === 12 ? "opening" : h === 1 ? "middle" : "closing";
-    text = `Saturn is in the ${third} third of its seven-and-a-half-year passage around your Moon. Tradition reads this as a slower, more serious stretch that asks for patience and steady work, and it passes.`;
+    const third = h === 12 ? "first" : h === 1 ? "middle" : "last";
+    text = `Saturn is in the ${third} part of its seven-and-a-half-year passage around your Moon. Tradition reads this as a slower, more serious stretch that asks for patience and steady work, and it passes.`;
     term = `Sāḍe-sātī · Śani ${h === 1 ? "on" : `${ord(h)} from`} Candra`;
     cite = CITATIONS.sadeSati;
   } else if (h === 4 || h === 8) {
@@ -922,6 +922,9 @@ const mean = (xs: readonly Scored[]): number => {
   return w ? xs.reduce((a, b) => a + b.s * b.w, 0) / w : 0;
 };
 const verdictOf = (s: number): Verdict => (s >= 0.4 ? "strong" : s >= 0.1 ? "good" : s >= -0.2 ? "mixed" : "gentle");
+
+/** Without a birth time a standing answer rests on one or two significators alone, so it is never called "Strong". */
+const untimedCap = (x: Ctx, v: Verdict): Verdict => (!x.timed && v === "strong" ? "good" : v);
 
 /** The standing reasons of a matter in the birth chart, the weightiest first. */
 function natalReasons(x: Ctx, topic: Topic): Scored[] {
@@ -1217,7 +1220,7 @@ const NOW_LINE: Record<Verdict, (m: string) => string> = {
   strong: (m) => `The chart leans clearly towards ${m} now.`,
   good: (m) => `The chart leans towards ${m} now, with a caution or two.`,
   mixed: (m) => `The chart is in two minds about ${m} now: part of it helps and part holds back.`,
-  gentle: (m) => `The chart advises going gently on ${m} for now.`,
+  gentle: (m) => `For ${m}, the chart reads this as a slower season: one to go gently in, not a closed door.`,
 };
 const NATAL_LINE: Record<Verdict, (m: string) => string> = {
   strong: (m) => `${cap(m)} is one of the strong places in your chart.`,
@@ -1308,7 +1311,7 @@ function answerNatal(x: Ctx, question: Question, topic: Topic): Answer {
   } else {
     extra.push(jupiterReason(x, null), saturnReason(x), moonReason(x));
   }
-  const verdict = verdictOf(natal.length ? mean(natal) : mean(extra));
+  const verdict = untimedCap(x, verdictOf(natal.length ? mean(natal) : mean(extra)));
   // The chapter is context: it is kept, after the strongest standing reasons.
   const shown = [...natal.slice(0, 4), ...extra, ...natal.slice(4)];
   return finish(x, question, {
@@ -1374,7 +1377,7 @@ function answerAreas(x: Ctx, question: Question): Answer {
     if (r && !shown.some((s0) => s0.reason.id === r.reason.id)) shown.push(r);
   }
   if (!x.timed) shown.push(moonReason(x));
-  const verdict = verdictOf(lead?.score ?? 0);
+  const verdict = untimedCap(x, verdictOf(lead?.score ?? 0));
   const names = [lead?.name, second?.name].filter((n): n is string => !!n);
   const headline = strongPole
     ? `Your chart is strongest in ${names.join(", then ")}.`
@@ -1616,7 +1619,7 @@ function answerSaturn(x: Ctx, question: Question, preset: EnginePreset): Answer 
   }
   shown.push(jupiterReason(x, null));
   if (!x.timed) shown.push(moonReason(x));
-  const third = h === 12 ? "opening" : h === 1 ? "middle" : "closing";
+  const third = h === 12 ? "first" : h === 1 ? "middle" : "last";
   const verdict: Verdict = running
     ? h === 1
       ? "gentle"
@@ -1632,7 +1635,7 @@ function answerSaturn(x: Ctx, question: Question, preset: EnginePreset): Answer 
       startMs: running.startMs,
       endMs: Math.min(running.endMs, to),
       strength: "fair",
-      why: `Sāḍe Sātī, now in its ${third} third`,
+      why: `Sāḍe Sātī, now in its ${third} part`,
       open: running.endMs > to,
     });
   } else if (coming) {
@@ -1645,7 +1648,7 @@ function answerSaturn(x: Ctx, question: Question, preset: EnginePreset): Answer 
     });
   }
   const headline = running
-    ? `Yes: Saturn's seven-and-a-half-year passage around your Moon is running, in its ${third} third. Tradition reads it as a season of patience and maturing, and it ends.`
+    ? `Yes: Saturn's seven-and-a-half-year passage around your Moon is running, in its ${third} part. Tradition reads it as a season of patience and maturing, and it ends.`
     : coming
       ? "No: Saturn's seven-and-a-half-year passage is not running for you now. The next one is some years off."
       : "No: Saturn's seven-and-a-half-year passage is not running for you, and none begins in the next ten years.";
@@ -1734,7 +1737,8 @@ function unavailable(x: Ctx, question: Question): Answer {
  */
 export function answer(patri: Patri, questionId: string, nowMs: number, preset: EnginePreset, opts: AskOptions = {}): Answer {
   const question = questionOf(questionId);
-  const sky = opts.sky && opts.sky.nowMs === nowMs ? opts.sky : askSky(nowMs, preset);
+  // A sky read earlier the same day serves: its intervals still hold `nowMs`, and ten years on they end a few hours short.
+  const sky = opts.sky && opts.sky.nowMs <= nowMs && nowMs - opts.sky.nowMs < MS_PER_DAY ? opts.sky : askSky(nowMs, preset);
   const x: Ctx = {
     patri,
     G: patri.grahas,

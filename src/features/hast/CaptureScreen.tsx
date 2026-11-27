@@ -1,6 +1,7 @@
 // Palm capture: a full-bleed camera with a hand outline, sharpness and light gauges, a round shutter
-// that is enabled only for a palm-facing hand in focus, and "upload a photo" as the way out when
-// there is no camera or it was not allowed.
+// that is enabled only for a palm-facing hand in focus, and "choose a photo" as the way on when
+// there is no camera, it was not allowed, it is slow to open, or the person asked for it (?src=photo).
+// A photo that cannot be used says why on the screen, and stays said until the next try.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useProfile, useSettings } from "../../app/hooks";
@@ -20,6 +21,22 @@ import { extractLines } from "./palmClient";
 import "./hast.css";
 
 const MAX_SIDE = 1600;
+
+/** Why a chosen or taken photo is not read, as a whole sentence with what to do about it. */
+const PHOTO_REFUSED: Record<keyof typeof GATE_COPY, string> = {
+  "uncertain-hand": "No hand could be made out in this picture. Use one that shows the whole open palm in even light.",
+  "landmark-off-frame": "Part of the hand is cut off at the edge of this picture. Use one with the whole hand inside it.",
+  "palm-not-facing": "This looks like the back of the hand. Use a picture of the open palm, facing the camera.",
+  degenerate: "No hand could be made out in this picture. Use one that shows the whole open palm in even light.",
+};
+
+const STATE_TITLE = {
+  starting: "Opening the camera…",
+  denied: "The camera is switched off for this app",
+  none: "No camera was found",
+  photo: "Choose a photo of your palm",
+  live: "",
+} as const;
 
 type Detection = { landmarks: Landmark[]; worldLandmarks: Landmark[]; score: number };
 
@@ -59,7 +76,11 @@ export default function CaptureScreen() {
   const video = useRef<HTMLVideoElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [hand, setHand] = useState<"right" | "left">((params.get("hand") as "right" | "left" | null) ?? "right");
-  const [camera, setCamera] = useState<"starting" | "live" | "denied" | "none">("starting");
+  const photoOnly = params.get("src") === "photo";
+  const [camera, setCamera] = useState<"starting" | "live" | "denied" | "none" | "photo">(photoOnly ? "photo" : "starting");
+  // why the last photo could not be used, in words; shown until the next try
+  const [problem, setProblem] = useState("");
+  const [modelTry, setModelTry] = useState(0);
   const [quality, setQuality] = useState<Quality | null>(null);
   const [gate, setGate] = useState<{ ok: boolean; copy: string }>({ ok: false, copy: "no hand in frame" });
   const [model, setModel] = useState<"loading" | "ready" | "failed">("loading");
@@ -71,20 +92,27 @@ export default function CaptureScreen() {
   }, [profile, params]);
 
   // MediaPipe (self-hosted wasm + model), warm it as soon as the screen opens.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: modelTry is the "try again" button
   useEffect(() => {
     let live = true;
+    setModel("loading");
     loadHandLandmarker()
       .then(() => live && setModel("ready"))
       .catch(() => live && setModel("failed"));
     return () => {
       live = false;
     };
-  }, []);
+  }, [modelTry]);
 
   // Live camera (web and Android WebView; the native picker is the gallery path).
   useEffect(() => {
     let stream: MediaStream | null = null;
     let live = true;
+    if (photoOnly) {
+      setCamera("photo");
+      return;
+    }
+    setCamera("starting");
     if (!navigator.mediaDevices?.getUserMedia) {
       setCamera("none");
       return;
@@ -111,7 +139,7 @@ export default function CaptureScreen() {
       live = false;
       for (const t of stream?.getTracks() ?? []) t.stop();
     };
-  }, []);
+  }, [photoOnly]);
 
   // Gauges every 250 ms; hand detection every 600 ms once the model is ready.
   useEffect(() => {
@@ -145,16 +173,25 @@ export default function CaptureScreen() {
     async (canvas: HTMLCanvasElement) => {
       if (!profile) return;
       setBusy("Finding the hand…");
+      setProblem("");
+      const refuse = (why: string) => {
+        setProblem(why);
+        toast(why, "warn");
+        haptics.notify("warning");
+      };
       try {
         const d = await detectHand(canvas);
         if (!d.ok) {
-          toast(d.reason === "no-hand" ? "No hand in this picture." : `No hand found: ${d.reason}.`, "warn");
+          refuse(
+            d.reason === "no-hand"
+              ? "No hand was found in this picture. Use one that shows the whole open palm, fingers and all, in even light."
+              : "The hand finder could not open, so the picture was not read. Try again in a moment.",
+          );
           return;
         }
         const g = gateHand(d.landmarks, d.handedness, d.score);
         if (!g.ok) {
-          toast(`${GATE_COPY[g.reason]}.`, "warn");
-          haptics.notify("warning");
+          refuse(PHOTO_REFUSED[g.reason]);
           return;
         }
         const g2 = canvas.getContext("2d", { willReadFrequently: true });
@@ -198,8 +235,10 @@ export default function CaptureScreen() {
         haptics.impact("medium");
         if (out.suggestTrace) haptics.notify("warning");
         navigate(`/hast/${profile.id}?hand=${hand}${out.suggestTrace ? "&trace=1" : ""}`, { replace: true });
-      } catch (e) {
-        toast(`The photo could not be read: ${e instanceof Error ? e.message : String(e)}`, "danger");
+      } catch {
+        const why = "The lines could not be traced in this photo, so nothing was saved. Try a sharper picture in even light.";
+        setProblem(why);
+        toast(why, "danger");
       } finally {
         setBusy(null);
       }
@@ -221,7 +260,9 @@ export default function CaptureScreen() {
       bmp.close();
       await process(c);
     } catch {
-      toast("That picture could not be opened.", "danger");
+      const why = "That file could not be opened as a picture. Choose a photo (JPEG or PNG).";
+      setProblem(why);
+      toast(why, "danger");
     }
   };
 
@@ -252,7 +293,7 @@ export default function CaptureScreen() {
     model === "loading"
       ? "Getting ready to find your hand…"
       : model === "failed"
-        ? "The hand finder could not open. Use Prepare for offline in Settings, or try again online."
+        ? "The part that finds the hand could not open. Try again; if you are offline, go online once, or use Prepare for offline in Settings."
         : gate.ok
           ? sharpOk && expOk
             ? "Hold still. Ready: take the photo."
@@ -268,7 +309,7 @@ export default function CaptureScreen() {
           <ChevronLeft />
           Back
         </button>
-        <h1 className="cap__title">Photograph your {hand} palm</h1>
+        <h1 className="cap__title">{camera === "photo" ? `A photo of your ${hand} palm` : `Photograph your ${hand} palm`}</h1>
       </header>
 
       <div className="cap__frame">
@@ -290,24 +331,38 @@ export default function CaptureScreen() {
               {hint}
             </p>
           </>
-        ) : camera === "starting" ? (
-          <div className="cap__state" role="status">
-            <h2>Opening the camera…</h2>
-            <p>If the browser asks, allow the camera. The picture never leaves this device.</p>
-          </div>
         ) : (
-          <div className="cap__state">
-            <h2>{camera === "denied" ? "The camera is switched off for this app" : "No camera was found"}</h2>
+          <div className="cap__state" aria-live="polite">
+            <h2>{STATE_TITLE[camera]}</h2>
             <p>
-              {camera === "denied"
-                ? "You can allow the camera in the browser or phone settings and come back. Or use a photo you already have: a clear picture of an open palm."
-                : "You can still get a reading from a photo you already have: a clear picture of an open palm."}{" "}
+              {camera === "starting"
+                ? "If the browser asks, allow the camera. Nothing happening? A photo you already have works just as well."
+                : camera === "denied"
+                  ? "You can allow the camera in the browser or phone settings and come back. Or use a photo you already have: a clear picture of an open palm."
+                  : camera === "photo"
+                    ? "Pick a clear picture of an open palm: the whole hand, fingers together, in even light."
+                    : "You can still get a reading from a photo you already have: a clear picture of an open palm."}{" "}
               It never leaves this device.
             </p>
+            {problem ? (
+              <p className="cap__problem" role="alert">
+                {problem}
+              </p>
+            ) : null}
             <div className="cap__state-actions">
-              <button type="button" className="v-btn" onClick={() => void pick()} disabled={!!busy || model !== "ready"}>
-                Upload a photo instead
+              <button
+                type="button"
+                className={`v-btn${camera === "starting" ? " v-btn--ghost" : ""}`}
+                onClick={() => void pick()}
+                disabled={!!busy || model !== "ready"}
+              >
+                {problem ? "Choose another photo" : camera === "photo" ? "Choose a photo" : "Choose a photo instead"}
               </button>
+              {model === "failed" ? (
+                <button type="button" className="v-btn v-btn--ghost" onClick={() => setModelTry((n) => n + 1)}>
+                  Try again
+                </button>
+              ) : null}
               <button type="button" className="v-btn v-btn--ghost" onClick={back}>
                 Back
               </button>
@@ -356,7 +411,7 @@ export default function CaptureScreen() {
             </div>
             <div className="cap__controls">
               <button type="button" className="cap__side" onClick={() => void pick()} disabled={!!busy}>
-                Upload photo
+                Use a photo
               </button>
               <button type="button" className="cap__shutter" disabled={!canShoot} onClick={shoot} aria-label="Take the photo">
                 <span aria-hidden="true" />

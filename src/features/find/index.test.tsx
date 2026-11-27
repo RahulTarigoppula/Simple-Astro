@@ -131,8 +131,16 @@ describe("search", () => {
     expect(top("calendar")).toEqual(expect.arrayContaining(["screen:almanac", "screen:festivals"]));
     expect(top("moon")).toContain("screen:almanac");
     for (const w of ["backup", "theme", "dark"]) expect(top(w)[0]).toBe("screen:settings");
-    // the tradition (and so the language of the names) is set per person
-    for (const w of ["language", "tradition"]) expect(top(w)[0]).toBe("screen:edit");
+    // the app's language is a setting; the tradition (regional names) is set per person
+    for (const w of ["language", "telugu", "hindi", "tamil", "dark mode", "text size", "font", "city"])
+      expect(top(w)[0]).toBe("screen:settings");
+    expect(top("tradition")[0]).toBe("screen:edit");
+    // the life areas people type as one word
+    for (const w of ["money", "health", "lucky colour"]) expect(top(w)[0]).toBe("screen:forecast");
+    for (const w of ["children", "when will i get married"]) expect(top(w)[0]).toBe("screen:ask");
+    expect(top("daughter")[0]).toBe("screen:family");
+    expect(top("jathagam")[0]).toBe("screen:chart");
+    expect(top("alerts")).toContain("screen:alerts");
     for (const w of ["print", "pdf", "share"]) expect(top(w)[0]).toBe("screen:report");
   });
 

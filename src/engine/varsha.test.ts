@@ -199,7 +199,9 @@ describe("varshaChart", () => {
       expect(v.lines.map((l) => l.id)).toEqual(["muntha", "muntha-lord", "lagna", "lagna-lord", "natal-house", "angles"]);
       const words = [...v.lines.flatMap((l) => [l.text, l.term]), ...v.officers.flatMap((o) => [o.title, o.why])]
         .join(" \n ")
-        .toLowerCase();
+        .toLowerCase()
+        // the sign Cancer is named in plain sentences; the banned word is the illness
+        .replace(/\b(in|rules|from) cancer\b|\(cancer\)|\bcancer is\b/g, "$1 the-crab-sign");
       for (const w of BANNED_WORDS) expect(words).not.toContain(w);
       expect(words).not.toMatch(/you will|will bring|will be |danger|bad |evil|malefic|fear/);
       for (const l of v.lines) {

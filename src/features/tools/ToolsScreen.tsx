@@ -1,5 +1,7 @@
 // Everything Vyomaphala does, on one screen, in the order people reach for it: ask and understand,
-// choose a day, the family, yourself, this phone. The sky above it is the sky now.
+// what is ahead, choose a day, the family, yourself, this phone. The sky above it is the sky now.
+// On a phone each group is one card of full-width rows (every line readable, titles on one edge);
+// on a wider screen the same rows become tiles, four across.
 import { useMemo } from "react";
 import { useActiveProfile, useHere, useProfiles, useSettings } from "../../app/hooks";
 import { useNowMs } from "../../app/useNow";
@@ -35,7 +37,6 @@ import {
   IconTransfer,
 } from "../chowki/icons";
 import "../home/home.css";
-import "../home/day.css";
 import "./tools.css";
 
 interface Tool {
@@ -52,6 +53,8 @@ interface Tool {
 interface Group {
   title: string;
   note: string;
+  /** The four groups people come for carry a colour; the housekeeping ones stay quiet. */
+  tone?: "gold" | "cyan" | "rose" | "green";
   tools: Tool[];
 }
 
@@ -62,6 +65,7 @@ export function toolGroups(id: string | null, second: string | null, tr: (key: K
     {
       title: tr("tools.g.ask"),
       note: tr("tools.g.ask.n"),
+      tone: "gold",
       tools: [
         {
           to: `/ask/${p}`,
@@ -85,6 +89,13 @@ export function toolGroups(id: string | null, second: string | null, tr: (key: K
           person: true,
         },
         { to: `/patri/${p}`, icon: <IconChart />, title: tr("tools.chart.t"), sub: tr("tools.chart.s"), person: true },
+      ],
+    },
+    {
+      title: tr("tools.g.ahead"),
+      note: tr("tools.g.ahead.n"),
+      tone: "cyan",
+      tools: [
         { to: `/forecast/${p}`, icon: <IconForecast />, title: tr("tools.forecast.t"), sub: tr("tools.forecast.s"), person: true },
         {
           to: `/alerts/${p}`,
@@ -101,12 +112,12 @@ export function toolGroups(id: string | null, second: string | null, tr: (key: K
           sub: tr("tools.varsha.s"),
           person: true,
         },
-        { to: `/report/${p}`, icon: <IconReport />, title: tr("tools.report.t"), sub: tr("tools.report.s"), person: true },
       ],
     },
     {
       title: tr("tools.g.day"),
       note: tr("tools.g.day.n"),
+      tone: "green",
       tools: [
         { to: "/today", icon: <IconToday />, title: tr("tools.almanac.t"), sub: tr("tools.almanac.s") },
         {
@@ -129,6 +140,7 @@ export function toolGroups(id: string | null, second: string | null, tr: (key: K
     {
       title: tr("tools.g.family"),
       note: tr("tools.g.family.n"),
+      tone: "rose",
       tools: [
         { to: "/family", icon: <IconFamily />, title: tr("tools.family.t"), sub: tr("tools.family.s"), person: true },
         {
@@ -161,6 +173,7 @@ export function toolGroups(id: string | null, second: string | null, tr: (key: K
           sub: tr("tools.rectify.s"),
           person: true,
         },
+        { to: `/report/${p}`, icon: <IconReport />, title: tr("tools.report.t"), sub: tr("tools.report.s"), person: true },
       ],
     },
     {
@@ -226,10 +239,10 @@ export default function ToolsScreen() {
         return (
           <Reveal key={g.title} i={i++}>
             <Section title={g.title} note={g.note} />
-            <ul className="home-tiles tools-tiles">
+            <ul className="v-list tools-list">
               {tools.map((t) => (
                 <li key={t.title}>
-                  <Row to={t.to} icon={t.icon} title={t.title} sub={t.sub} />
+                  <Row to={t.to} icon={t.icon} {...(g.tone ? { tone: g.tone } : {})} title={t.title} sub={t.sub} />
                 </li>
               ))}
             </ul>

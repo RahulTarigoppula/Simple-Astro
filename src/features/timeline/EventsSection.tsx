@@ -141,6 +141,16 @@ export function EventsSection({ profile, patri, chapters, placed, timeKnown, now
   const list = placed ?? [];
   const shown = whole ? list : list.slice(0, FIRST);
   const empty = placed !== undefined && list.length === 0;
+  // "Removed … Undo" stands where the event stood, so it is seen without scrolling to the end of the list.
+  const undoAt = removed ? shown.findIndex((p) => p.ev.when > removed.when) : -1;
+  const undoRow = removed ? (
+    <li key="undo" className="tml-undo" role="status">
+      <span>Removed “{eventHead(removed)}”.</span>
+      <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => void undo()}>
+        Undo
+      </button>
+    </li>
+  ) : null;
 
   return (
     <section className="v-card tml-evs" aria-labelledby="tml-evs-h">
@@ -163,11 +173,12 @@ export function EventsSection({ profile, patri, chapters, placed, timeKnown, now
         </p>
       )}
 
-      {shown.length ? (
+      {shown.length || removed ? (
         <ul className="tml-evlist" aria-label="Your events, earliest first">
-          {shown.map(({ ev, at, fit }) => {
+          {shown.flatMap(({ ev, at, fit }, i) => {
             const head = eventHead(ev);
-            return (
+            return [
+              i === undoAt ? undoRow : null,
               <li key={ev.id} className="tml-ev">
                 <div className="tml-ev__main">
                   <p className="tml-ev__h">
@@ -199,24 +210,16 @@ export function EventsSection({ profile, patri, chapters, placed, timeKnown, now
                     Remove
                   </button>
                 </div>
-              </li>
-            );
+              </li>,
+            ];
           })}
+          {undoAt < 0 ? undoRow : null}
         </ul>
       ) : null}
       {!whole && list.length > FIRST ? (
         <button type="button" className="v-link tml-more" onClick={() => setWhole(true)}>
           Show all {list.length} events
         </button>
-      ) : null}
-
-      {removed ? (
-        <p className="tml-undo" role="status">
-          <span>Removed “{eventHead(removed)}”.</span>
-          <button type="button" className="v-btn v-btn--ghost v-btn--sm" onClick={() => void undo()}>
-            Undo
-          </button>
-        </p>
       ) : null}
 
       <form
@@ -228,7 +231,15 @@ export function EventsSection({ profile, patri, chapters, placed, timeKnown, now
         }}
       >
         <fieldset className="tml-kinds">
-          <legend>{draft?.id ? "Change this event" : empty ? "Start with one, for example" : "Add a turning point"}</legend>
+          <legend>
+            {draft?.id
+              ? "Change this event"
+              : draft
+                ? "What kind of turning point?"
+                : empty
+                  ? "Start with one, for example"
+                  : "Add a turning point"}
+          </legend>
           {(empty && !draft ? (["work", "move"] as const) : LIFE_EVENT_KINDS).map((k) => (
             <button key={k} type="button" aria-pressed={draft?.kind === k} onClick={() => start(k)}>
               {empty && !draft ? (k === "work" ? "Started work" : "Moved city") : KIND_LABEL[k]}

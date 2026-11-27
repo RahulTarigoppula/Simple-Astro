@@ -156,3 +156,28 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* Four Tamil tab words on a narrow phone (the almanac's Day / Slots / Hours / Month) */
+@media (max-width: 359px) {
+  :lang(ta) .alm-seg > button,
+  :lang(ta) .fest-seg > button,
+  :lang(te) .fest-seg > button {
+    font-size: 0.8125rem;
+  }
+  /* four language names on one row of the welcome screen */
+  .lang-row {
+    gap: 4px;
+  }
+  .lang-row button {
+    padding: 0 9px;
+    font-size: 0.875rem;
+  }
+  /* the two worded buttons of the picture band share a row; the round ones sit under them */
+  :is(:lang(te), :lang(hi), :lang(ta)) .sky-hero:not(.sky-hero--welcome) .v-actions .v-btn {
+    flex: 1 1 calc(50% - 5px);
+  }
+}
+/* One long word (Tamil and Telugu join words) breaks inside a row instead of running under the arrow. */
+:is(.v-row__t, .v-row__s):is(:lang(te), :lang(ta), :lang(hi)) {
+  overflow-wrap: anywhere;
+}

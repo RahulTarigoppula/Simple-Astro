@@ -32,6 +32,7 @@ import {
   type PlaceCacheRow,
   type ReadingRow,
 } from "./db";
+import { repairProfile } from "./profileGuard";
 
 // ─── errors ────────────────────────────────────────────────────────────────────
 
@@ -72,7 +73,11 @@ async function guard<T>(what: string, op: () => Promise<T>): Promise<T> {
  * data changed, every derived row for the profile (patris, milans, memo entries) is dropped
  * in the same transaction, a chart for the old birth time must never be served again.
  */
-export async function upsertProfile(profile: Profile, now: number = Date.now()): Promise<Profile> {
+export async function upsertProfile(input: Profile, now: number = Date.now()): Promise<Profile> {
+  // A person arriving from a file, a code or an older build is checked before it is kept: a row no
+  // screen can open must never reach the table.
+  const profile = repairProfile(input);
+  if (!profile) throw new StorageError("INVALID", "this person has no birth date, time or place that can be read");
   return guard("upsertProfile", () =>
     db.transaction("rw", [db.profiles, db.patris, db.milans], async () => {
       const prev = await db.profiles.get(profile.id);
@@ -101,7 +106,8 @@ export async function burnProfile(id: ProfileId): Promise<void> {
   const stores = [db.profiles, db.patris, db.palms, db.blobs, db.readings, db.milans, db.settings, db.journal, db.events];
   await db.transaction("rw", stores, async () => {
     const palms = await db.palms.where("profileId").equals(id).toArray();
-    const blobKeys = palms.flatMap((p) => [p.originalBlobKey, p.rectifiedBlobKey]);
+    // A capture that lost a photo key (an old or hand-edited row) must not stop the person being deleted.
+    const blobKeys = palms.flatMap((p) => [p.originalBlobKey, p.rectifiedBlobKey]).filter((k) => typeof k === "string");
     await db.blobs.bulkDelete(blobKeys);
     // Sweep anything else filed under the profile's key prefix (orphans, future kinds).
     await db.blobs.where("key").startsWith(`${id}/`).delete();
@@ -114,11 +120,30 @@ export async function burnProfile(id: ProfileId): Promise<void> {
     await db.events.where("profileId").equals(id).delete();
     await db.profiles.delete(id);
     const s = await db.settings.get("app");
-    if (s && s.value.activeProfileId === id) {
+    if (s?.value && s.value.activeProfileId === id) {
       await db.settings.put({ key: "app", value: { ...s.value, activeProfileId: null } });
     }
   });
   dropPatriCacheFor(id);
+  forgetPersonFlags(id);
+}
+
+/**
+ * The few things kept about one person outside the database (in the browser's own storage): the
+ * birth time before a correction, their shortlist of names, a half-filled edit, the kept day.
+ * Deleting the person deletes these too.
+ */
+function forgetPersonFlags(id: ProfileId): void {
+  if (!id) return;
+  for (const store of [() => localStorage, () => sessionStorage]) {
+    try {
+      const s = store();
+      for (const k of Object.keys(s))
+        if (/^(vyom|chowki)/.test(k) && (k.endsWith(`-${id}`) || k.endsWith(`:${id}`) || k === "vyom-day-cache")) s.removeItem(k);
+    } catch {
+      // storage is switched off: nothing was kept there
+    }
+  }
 }
 
 /** Alias kept for callers that think in CRUD terms; deleting a profile IS a Burn. */
@@ -228,7 +253,8 @@ export async function castPatri(profile: Profile, preset: EnginePreset, opts: { 
   if (!opts.force) {
     const mem = cacheGet(key);
     if (mem && !isPatriStale(mem, preset, profile)) return mem;
-    const row = await db.patris.get([profile.id, hash]);
+    // a stored chart that cannot be read (no database in a private window) is a miss, not a failure
+    const row = await db.patris.get([profile.id, hash]).catch(() => undefined);
     if (row && !isPatriStale(row, preset, profile)) {
       cacheSet(key, row);
       return row;
@@ -236,7 +262,12 @@ export async function castPatri(profile: Profile, preset: EnginePreset, opts: { 
   }
   const patri = computePatri(profile, preset, opts.now ?? Date.now());
   cacheSet(key, patri);
-  await guard("castPatri", () => db.patris.put(patri));
+  try {
+    await db.patris.put(patri);
+  } catch {
+    // The stored copy only saves working the chart out again. A full or unavailable drawer must
+    // never cost the person their chart: it is simply cast again next time.
+  }
   return patri;
 }
 
@@ -516,18 +547,37 @@ export async function requestPersistentStorage(): Promise<boolean> {
 /** Erase everything Vyomaphala keeps on this device: every table, the in-memory chart cache, and the few
  *  browser-storage flags (theme, intro seen). Nothing exists anywhere else to erase. */
 export async function wipeEverything(): Promise<void> {
-  await db.transaction("rw", db.tables, async () => {
-    await Promise.all(db.tables.map((t) => t.clear()));
-  });
+  let failure: unknown = null;
+  try {
+    await db.transaction("rw", db.tables, async () => {
+      await Promise.all(db.tables.map((t) => t.clear()));
+    });
+  } catch (e) {
+    // The tables could not be emptied one by one (a damaged or half-open database): remove the
+    // whole database instead, and open a fresh, empty one.
+    try {
+      await db.delete();
+      await db.open();
+    } catch {
+      failure = e;
+    }
+  }
   clearPatriCache();
+  // The browser-storage flags go even when the database could not be reached, and each store on
+  // its own, so that one being switched off does not spare the other.
   try {
     // Every flag of ours goes, except the opt-out from anonymous counting: wiping the device must
     // never switch counting back on.
     const keepOff = localStorage.getItem("vyom-stats-off");
     for (const k of Object.keys(localStorage)) if (/^(vyom|chowki)/.test(k)) localStorage.removeItem(k);
     if (keepOff != null) localStorage.setItem("vyom-stats-off", keepOff);
+  } catch {
+    // storage may be unavailable
+  }
+  try {
     sessionStorage.clear();
   } catch {
-    // storage may be unavailable; the database is already empty
+    // storage may be unavailable
   }
+  if (failure) throw failure;
 }

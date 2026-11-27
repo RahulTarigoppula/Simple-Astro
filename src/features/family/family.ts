@@ -1,6 +1,7 @@
 // Family today: the pure part. Everyone's day read the way the home screen reads one person's, the
 // sentence that sums the family up, civil birthdays, and "star birthdays" (the day each month the Moon
 // returns to a person's birth star). Nothing here touches React or storage.
+import { dtf } from "../../engine/dtf";
 import { forecast, periodBounds } from "../../engine/forecast";
 import { angasAt, computePanchang } from "../../engine/panchang";
 import { personalReading } from "../../engine/personal";
@@ -145,7 +146,7 @@ const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
 /** "Thu 19 Nov" (or with other Intl options) for a calendar date, whatever the device's own zone. */
 export function dateWords(c: CivilDate, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
-  return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(Date.UTC(c.y, c.mo - 1, c.d, 12));
+  return dtf("UTC", o).format(Date.UTC(c.y, c.mo - 1, c.d, 12));
 }
 
 /** "today", "tomorrow", "in 12 days". */

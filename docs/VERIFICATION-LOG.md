@@ -34,3 +34,47 @@ machine (Windows 11, Node 22.17.0, Chrome via Playwright 1.5x). Phone rows wait 
 | Precache | ≈ 4.2 MB (budget 6 MB); model, wasm, OpenCV and the dome are runtime-cached |
 | `computePatri` | median 3.8-5.7 ms in Node (budget 60 ms) |
 | Biome | clean (2026-10-12) |
+
+## Occasion dates against almanacs (5.1, checked 2026-11-27)
+
+What was compared: a wedding in 2027, for anyone, at New Delhi, from `weighOccasions` (`src/engine/occasion.ts`),
+against three published sources read on the day: Drik Panchang's 2027 marriage dates for New Delhi (96 dates) and
+its Shukra and Guru tara asta pages for 2026 and 2027; GaneshaSpeaks' 2027 marriage muhurat list (the same dates);
+and tempora.ltd's computed 2027 list, which states its rules (57 dates). A few public pages were read, nothing scraped.
+
+| Point | Published | Engine before | Engine now |
+|---|---|---|---|
+| Printed dates offered | 96 (Drik) | 34 of 96 | **78 of 96** |
+| Tuesdays | listed by all three | left out | shown, counted against, never Strong |
+| Star that begins in the evening or night | listed (day read sunrise to sunrise) | missed (read at noon only) | read sunrise to next sunrise; a date needs two hours with an accepted star and lunar day, clear of Vyatipata, Vaidhriti and Vishti; the card says when |
+| Shukra asta 2027 | 21 Jul to 9 Sep (Drik); 17 Jul to 13 Sep (another calendar) | 7 Jul to 17 Sep (10 degrees of longitude) | 19 Jul to 16 Sep (rises or sets within 8 degrees of time, 32 minutes, of the Sun) |
+| Shukra asta, Oct 2026 and Dec 2025 to Feb 2026 | 12 to 29 Oct; 11 Dec to 1 Feb | not checked | 11 to 29 Oct; 10 Dec to 6 Feb |
+| Guru asta 2027 | 17 Aug to 13 Sep | 17 Aug to 14 Sep | unchanged |
+| Sun in Dhanus (Kharmas) | no dates | no dates | unchanged |
+| Adhika masa | none in 2027 | none | unchanged |
+| Chaturmas (about 14 Jul to 9 Nov) and Sun in Mina (15 Mar to 14 Apr) | no dates in the three northern lists | offered, some as Strong, with a regional note | still offered with the note (southern almanacs hold weddings then), but **never Strong**, so they list after dates every school keeps |
+
+Still different, on purpose, and said on the screen: the 4th, 9th and 14th lunar days (Drik lists them; the
+manuals and tempora leave them out; the engine leaves them out: 11 of the 18 printed dates not offered); the ten
+finer wedding flaws and the rising sign, which a printed almanac checks and the engine does not (so the engine
+offers some dates the almanac drops). Drik's asta days come from a visibility model the engine does not copy:
+ends differ by up to 8 days, and the screen says "up to a week".
+Tests: `src/engine/occasion.almanac.test.ts` (11), `src/engine/occasion.test.ts` (26).
+
+## The ten poruthams (5.1, checked 2026-11-27)
+
+Each rule in `src/engine/porutham.ts` was read against two public descriptions that give the rules in full
+(findyourfate.com "10 Porutham"; hindutone.com "Porutham explained"), with a third (stevehora.substack.com) for Dina.
+
+| Porutham | Outcome |
+|---|---|
+| Dina | **Corrected.** Two descriptions print the list 2, 4, 6, 8, 9, 11, 13, 15, 18, 20, 24, 26; the engine used the bare remainder rule, which also tied the 17th, 22nd and 27th, and it left every shared star open. Now the list, and a shared star ties for the eight named stars. The remainder reading is named in the rule text. |
+| Gana | Stands (same gana, or Deva with Manushya). Sources differ on Manushya with Rakshasa; the stricter reading is followed and now said. |
+| Mahendra | Stands: 4, 7, 10, 13, 16, 19, 22, 25. |
+| Stri-dirgha | Stands (beyond the 13th); "some accept beyond the 9th or 7th" now said. |
+| Yoni | Stands: the seven sworn pairs, in both sources. |
+| Rashi | Stands as already marked (6/8 open either way; the sources themselves disagree). |
+| Rashyadhipati | Stands (friends or neutral agree, enmity does not). |
+| Vashya | **Not verified**: neither page gave a readable table. Left as it was, marked "almanacs print slightly different tables". |
+| Rajju | Stands: all 27 stars match both sources. |
+| Vedha | Stands: all pairs match both sources. |

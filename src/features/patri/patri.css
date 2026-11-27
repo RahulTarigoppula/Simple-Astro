@@ -657,6 +657,20 @@
 .dasha__head[aria-expanded="true"]::after {
   transform: rotate(-135deg) translate(-2px, -2px);
 }
+/* A narrow phone: the words of a chapter keep room to read (they were breaking one word to a line) */
+@media (max-width: 359px) {
+  .dasha__head {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .dasha__head > .graha-glyph {
+    width: 28px;
+    height: 28px;
+  }
+  .dasha__n {
+    font-size: 0.75rem;
+  }
+}
 .dasha__fold {
   padding: 2px 18px 14px;
 }

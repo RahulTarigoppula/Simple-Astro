@@ -145,9 +145,9 @@ describe("the tables of each occasion", () => {
     expect(tithiFit("naming", 1)).toBe(1);
   });
 
-  it("weekdays: Tuesday is out for a wedding, Sunday and Tuesday for entering a home", () => {
-    expect(WEEKDAY_FIT.wedding[2]).toBeNull();
-    expect(WEEKDAY_FIT.wedding.filter((v) => v === null)).toHaveLength(1);
+  it("weekdays: Tuesday counts against a wedding without excluding it; Sunday and Tuesday are out for entering a home", () => {
+    expect(WEEKDAY_FIT.wedding[2]).toBe(-1);
+    expect(WEEKDAY_FIT.wedding.includes(null)).toBe(false);
     expect(WEEKDAY_FIT.house[0]).toBeNull();
     expect(WEEKDAY_FIT.house[2]).toBeNull();
     for (const o of ALL) {
@@ -210,7 +210,13 @@ describe("weighing one day", () => {
       expect(weighOccasion(withTithi(9), o, []).excluded).toEqual(["tithi"]);
       expect(weighOccasion(withTithi(30), o, []).against[0]).toMatchObject({ factor: "tithi", term: "Amāvasyā", kind: "exclude" });
     }
-    expect(weighOccasion({ ...CLEAN, weekday: 2 }, "wedding", []).excluded).toEqual(["weekday"]);
+    // a Tuesday wedding is kept, as the printed lists keep it, but never as Strong
+    const tueWed = weighOccasion({ ...CLEAN, weekday: 2 }, "wedding", []);
+    expect(tueWed.excluded).toEqual([]);
+    expect(tueWed.tone).toBe("steady");
+    expect(tueWed.against[0]).toMatchObject({ factor: "weekday", term: "Maṅgalavāra" });
+    expect(tueWed.against[0]?.text).toContain("printed lists keep it");
+    expect(weighOccasion({ ...CLEAN, weekday: 2 }, "house", []).excluded).toEqual(["weekday"]);
     expect(weighOccasion({ ...CLEAN, weekday: 0 }, "house", []).excluded).toEqual(["weekday"]);
     // elsewhere Tuesday counts against the day without excluding it
     const tue = weighOccasion({ ...CLEAN, weekday: 2 }, "vehicle", []);
@@ -264,15 +270,16 @@ describe("weighing one day", () => {
     expect(PERIODS.journey).toEqual([]);
   });
 
-  it("a regional custom is noted and marked as regional, and excludes nothing", () => {
+  it("a regional custom is noted and marked as regional, excludes nothing, and is never Strong", () => {
     const four = weighOccasion({ ...CLEAN, masa: 4 }, "wedding", []);
     expect(four.excluded).toEqual([]);
     expect(four.regional).toBe(true);
     expect(four.against).toHaveLength(1);
     expect(four.against[0]).toMatchObject({ factor: "chaturmasa", kind: "regional" });
     expect(four.against[0]?.text).toMatch(/^Regional: /);
-    expect(four.tone).toBe("bright");
-    expect(four.score).toBeLessThan(weighOccasion(CLEAN, "wedding", []).score);
+    expect(four.tone).toBe("steady");
+    expect(four.score).toBe(PERSON_CAP);
+    expect(bestDates([four, weighOccasion({ ...CLEAN, startMs: 24 * H, noonMs: 36 * H }, "wedding", [])])[1]).toBe(four);
     const mina = weighOccasion({ ...CLEAN, sunSign: 11 }, "house", []);
     expect(mina.against[0]).toMatchObject({ factor: "mina", kind: "regional" });
     expect(weighOccasion({ ...CLEAN, masa: 4, sunSign: 11 }, "journey", []).regional).toBe(false);
@@ -374,30 +381,31 @@ describe("the dates offered and the dates missing", () => {
     sky(2, { weekday: 6 }), // Strong, a Saturday
     sky(3, { weekday: 0, guruAsta: true, shukraAsta: true }), // excluded twice
     sky(4, { weekday: 1 }), // Strong
-    sky(5, { weekday: 2 }), // Tuesday: excluded
+    sky(5, { weekday: 2 }), // Tuesday: Good at best
     sky(6, { weekday: 3, badYoga: "Vaidhṛti" }), // excluded
   ];
   const days = weighOccasions(skies, "wedding", []);
 
   it("offers no excluded date; Strong ones first, soonest first", () => {
     const list = bestDates(days);
-    expect(list.map((d) => d.startMs / (24 * H))).toEqual([2, 4, 1]);
+    expect(list.map((d) => d.startMs / (24 * H))).toEqual([2, 4, 1, 5]);
     expect(list.every((d) => d.excluded.length === 0)).toBe(true);
     expect(list.slice(0, 2).every((d) => d.tone === "bright")).toBe(true);
     expect(list[2]?.tone).toBe("steady");
+    expect(list[3]?.tone).toBe("steady");
     expect(bestDates(days, { weekendsOnly: true }).map((d) => d.startMs / (24 * H))).toEqual([2, 1]);
   });
 
   it("counts why dates are missing, per rule", () => {
     const m = missingDates(days);
     expect(m.total).toBe(7);
-    expect(m.excluded).toBe(4);
+    expect(m.excluded).toBe(3);
     expect(m.weekdays).toBe(0);
-    expect(Object.fromEntries(m.by.map((x) => [x.id, x.count]))).toEqual({ star: 1, guru: 1, shukra: 1, weekday: 1, yoga: 1 });
+    expect(Object.fromEntries(m.by.map((x) => [x.id, x.count]))).toEqual({ star: 1, guru: 1, shukra: 1, yoga: 1 });
     for (const x of m.by) expect(EXCLUSION_LABEL[x.id].text.length).toBeGreaterThan(0);
     expect(missingDates(days, { weekendsOnly: true }).weekdays).toBe(4);
     const withPeople = missingDates(weighOccasions(skies, "wedding", [KIND, TARA_ASIDE]));
-    expect(withPeople.personAside).toBe(3);
+    expect(withPeople.personAside).toBe(4);
   });
 });
 
@@ -429,10 +437,10 @@ describe("the real sky for the reference place", () => {
       .map((d) => istDay(d.startMs));
     expect(strong).toMatchSnapshot();
     expect(strong.length).toBeGreaterThan(5);
-    // none in Dhanur-māsa, none on a Tuesday, all under a wedding star
+    // none in Dhanur-māsa, no Strong Tuesday or regional day, all under a wedding star
     for (const d of bestDates(days)) {
       expect(d.sky.sunSign).not.toBe(8);
-      expect(d.sky.weekday).not.toBe(2);
+      if (d.sky.weekday === 2 || d.regional) expect(d.tone).not.toBe("bright");
       expect(WEDDING_STARS).toContain(d.sky.star.index);
       expect(d.sky.guruAsta || d.sky.shukraAsta).toBe(false);
     }

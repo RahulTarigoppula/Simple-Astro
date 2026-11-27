@@ -651,6 +651,8 @@ export const en = {
   "tools.add.s": "About a minute. Stays on this device.",
   "tools.g.ask": "Ask and understand",
   "tools.g.ask.n": "Your own chart, in plain words, with the reasons.",
+  "tools.g.ahead": "What is ahead",
+  "tools.g.ahead.n": "The days, months and years to come, read from your chart.",
   "tools.g.day": "Choose a day",
   "tools.g.day.n": "Worked out for your place from the real Sun and Moon.",
   "tools.g.family": "Family",

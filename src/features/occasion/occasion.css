@@ -52,6 +52,12 @@
   font: 600 1.0625rem var(--font-body);
   color: var(--ink);
 }
+.oc-hero__why {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
 .oc-hero__sub {
   margin: 4px 0 0;
   font-size: 0.875rem;
@@ -333,6 +339,20 @@
 .oc-seg > button {
   min-height: 44px;
   padding: 0 10px;
+}
+/* a 320 px phone: four choices must still fit in one row, none cut off */
+@media (max-width: 360px) {
+  .oc-seg {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .oc-seg > button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
 }
 .oc-switch {
   display: inline-flex;

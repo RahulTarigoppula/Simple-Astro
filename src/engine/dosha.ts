@@ -337,7 +337,8 @@ export interface SadeSatiDetail {
   lifeEndMs: number;
 }
 
-const PART_WORD: Record<"rising" | "peak" | "setting", string> = { rising: "rising", peak: "peak", setting: "setting" };
+// The same three words the alerts and Ask use, so one season is never named three ways.
+const PART_WORD: Record<"rising" | "peak" | "setting", string> = { rising: "first", peak: "middle", setting: "last" };
 const PART_HOUSE: Record<"rising" | "peak" | "setting", string> = {
   rising: "the sign before the Moon's (the 12th from it)",
   peak: "the Moon's own sign",

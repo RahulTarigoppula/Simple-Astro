@@ -395,3 +395,24 @@
     var(--shadow-card),
     inset 0 0 0 1px var(--card-edge-strong);
 }
+
+/* A tile whose teaser has nothing to say (one person saved, no family yet) leaves no hole. */
+.home-tiles > li:empty {
+  display: none;
+}
+/* A teaser carries the answer itself (a date, a name): three lines before it is cut. */
+.home-tiles:not(.tools-tiles) .v-row__s {
+  -webkit-line-clamp: 3;
+}
+/* Under the timeline: the two clock times keep their place, the hint between them wraps. */
+.tl__ends {
+  gap: 10px;
+}
+.tl__ends > span {
+  flex: none;
+}
+.tl__ends > span:nth-child(2) {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: center;
+}

@@ -461,6 +461,8 @@
   /* the named page keeps this size and margin to the report: other screens print as before */
   html:has(main.report) {
     page: report;
+    /* the sheet's margins are painted from the page's colour scheme: keep them white in the dark theme too */
+    color-scheme: light;
   }
   .report {
     --ink: color-mix(in srgb, black 90%, white);

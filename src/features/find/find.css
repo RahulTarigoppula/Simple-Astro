@@ -244,3 +244,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The keyboard hint is for a keyboard: on a touch screen it is only noise under the results. */
+@media (hover: none) and (pointer: coarse) {
+  .find__keys {
+    display: none;
+  }
+}

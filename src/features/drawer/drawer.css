@@ -297,3 +297,15 @@
   font: 600 0.875rem var(--font-body);
   cursor: pointer;
 }
+
+/* The four languages stay on one line on a narrow phone (the last one used to drop to a row of its own) */
+@media (max-width: 359px) {
+  .set-lang {
+    flex-wrap: nowrap;
+  }
+  .set-lang > button {
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 0.875rem;
+  }
+}

@@ -95,8 +95,8 @@ export function Scanner({ onCode, onClose }: Props) {
           <h3>{state === "denied" ? "The camera is switched off for this app" : "No camera was found"}</h3>
           <p>
             {state === "denied"
-              ? "You can allow the camera in the browser or phone settings and come back. Or paste the code as text, below."
-              : "Paste the code as text instead, below."}
+              ? "You can allow the camera in the browser or phone settings and come back. Until then, close this and choose a photo of the code, or paste the code as text."
+              : "Close this and choose a photo of the code, or paste the code as text."}
           </p>
         </div>
       )}

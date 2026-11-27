@@ -32,6 +32,48 @@ function cspInlineHashes(): Plugin {
   };
 }
 
+/** The two faces every screen's first words are set in; the other subsets load only when their letters appear. */
+const FIRST_FONTS = /^assets\/(source-serif-4|inter)-latin-wght-normal-[\w-]+\.woff2$/;
+
+/**
+ * Lets the browser fetch the first screen alongside the entry instead of after it: the two fonts above the
+ * fold are preloaded, and Home's chunk with everything it imports is hinted (`data-first-screen`, so the
+ * bundle gate can tell the hints from the entry graph itself).
+ */
+function firstScreenHints(): Plugin {
+  return {
+    name: "first-screen-hints",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const bundle = ctx.bundle;
+        if (!bundle) return html;
+        const chunks = Object.values(bundle).flatMap((f) => (f.type === "chunk" ? [f] : []));
+        const home = chunks.find((c) => c.facadeModuleId?.replaceAll("\\", "/").endsWith("/features/home/HomeScreen.tsx"));
+        const want = new Set<string>();
+        const walk = (name: string): void => {
+          if (want.has(name)) return;
+          want.add(name);
+          const c = bundle[name];
+          if (c?.type === "chunk") for (const dep of c.imports) walk(dep);
+        };
+        if (home) walk(home.fileName);
+        const tags = [
+          ...Object.keys(bundle)
+            .filter((f) => FIRST_FONTS.test(f))
+            .sort()
+            .map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${f}">`),
+          ...[...want]
+            .filter((f) => !html.includes(`${base}${f}"`))
+            .map((f) => `<link rel="modulepreload" crossorigin data-first-screen href="${base}${f}">`),
+        ];
+        return tags.length ? html.replace("</head>", `  ${tags.join("\n    ")}\n  </head>`) : html;
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base,
   define: {
@@ -54,6 +96,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     cspInlineHashes(),
+    firstScreenHints(),
     // No service worker inside the Capacitor WebView: the APK ships every asset.
     ...(isAndroid
       ? []
@@ -85,7 +128,17 @@ export default defineConfig({
               clientsClaim: true,
               cleanupOutdatedCaches: true,
               globPatterns: ["**/*.{js,css,html,svg,png,woff2,webmanifest,webm,mp3,bin,gz}"],
-              globIgnores: ["**/models/**", "**/mediapipe/**", "**/*.wasm", "**/opencv*.js", "**/cv-*.js"],
+              // Kept out of the first visit's download: the palm reader's engines (cached when first used) and
+              // the font subsets no screen has letters for (Cyrillic, Greek, Vietnamese; the browser only ever
+              // asks for one when such a letter is typed, and a system face stands in offline).
+              globIgnores: [
+                "**/models/**",
+                "**/mediapipe/**",
+                "**/*.wasm",
+                "**/opencv*.js",
+                "**/cv-*.js",
+                "**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-wght-*.woff2",
+              ],
               maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
               navigateFallback: `${base}index.html`,
               runtimeCaching: [
@@ -112,5 +165,20 @@ export default defineConfig({
     target: "es2022",
     sourcemap: false,
     chunkSizeWarningLimit: 12000,
+    rolldownOptions: {
+      output: {
+        // The libraries change far less often than the app: in a chunk of their own, an update leaves
+        // them in the cache and the entry itself stays small. Only modules already in the entry graph.
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor",
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|motion|motion-dom|motion-utils|framer-motion|zustand)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
   },
 });

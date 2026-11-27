@@ -53,6 +53,8 @@ export interface HinduDay {
   polar?: "midnight-sun" | "polar-night";
 }
 
+const MIN_DAYLIGHT_MS = 60_000;
+
 /**
  * The Hindu day containing `atMs`: an instant before today's sunrise belongs to the previous day.
  * At polar latitudes where the Sun neither rises nor sets, the day degrades to local apparent noon
@@ -61,8 +63,11 @@ export interface HinduDay {
 export function hinduDay(obs: A.Observer, atMs: number, mode: SunriseMode): HinduDay {
   const rise = sunEvent(obs, 1, atMs, -1.5, mode);
   const next = rise === null ? null : sunEvent(obs, 1, rise + 60_000, 1.5, mode);
-  const set = rise === null ? null : sunEvent(obs, -1, rise, 1, mode);
-  if (rise !== null && next !== null && set !== null && set < next) {
+  // The set is looked for after the rise, never at it: where the Sun only grazes the horizon the
+  // search would otherwise hand the rise back as its own set, a day with no daylight in it. A day
+  // whose Sun is up for under a minute is read as a polar night.
+  const set = rise === null ? null : sunEvent(obs, -1, rise + 1000, 1, mode);
+  if (rise !== null && next !== null && set !== null && set < next && set - rise >= MIN_DAYLIGHT_MS) {
     return { sunriseMs: rise, sunsetMs: set, nextSunriseMs: next };
   }
   // Polar fallback: the latest local apparent noon N with N − 6 h ≤ atMs.

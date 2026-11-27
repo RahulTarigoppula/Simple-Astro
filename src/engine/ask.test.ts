@@ -209,6 +209,17 @@ describe("determinism", () => {
       answer(reference, "marriage-when", NOW, DEFAULT_PRESET, { sky: SKY }),
     );
   });
+  it("reads from a sky worked out earlier the same day (the screen keeps one a day), with the same windows and reasons", () => {
+    const morning = askSky(NOW - 9 * 3_600_000, DEFAULT_PRESET);
+    for (const id of ["marriage-when", "job-change", "sade-sati", "guru-bala", "chapter-next"]) {
+      const a = answer(reference, id, NOW, DEFAULT_PRESET, { sky: morning });
+      const b = answer(reference, id, NOW, DEFAULT_PRESET, { sky: SKY });
+      expect(a.headline).toBe(b.headline);
+      expect(a.reasons).toEqual(b.reasons);
+      expect(a.changes).toEqual(b.changes);
+      expect(a.windows.map((w) => [w.startMs, w.strength, w.why])).toEqual(b.windows.map((w) => [w.startMs, w.strength, w.why]));
+    }
+  });
   it("does not change the chart it reads", () => {
     const before = JSON.stringify(reference);
     for (const x of QUESTIONS) answer(reference, x.id, NOW, DEFAULT_PRESET, { sky: SKY });
@@ -241,7 +252,27 @@ describe("a leaf without a birth time", () => {
         }
         for (const w of a.windows) expect(w.why).not.toMatch(/chapter|house/);
         for (const c of a.changes) expect(c.text).not.toMatch(/chapter/);
+        // one or two significators are all a standing answer rests on here: never "Strong"
+        if (x.kind === "natal" || x.kind === "areas") expect(a.verdict).not.toBe("strong");
       }
+    }
+  });
+});
+
+describe("the voice", () => {
+  it("never has the chart advise: a held-back season is described, with the door left open", () => {
+    for (const patri of PATRIS) {
+      for (const x of QUESTIONS.filter((k) => k.kind === "now")) {
+        const a = answer(patri, x.id, NOW, DEFAULT_PRESET, { sky: SKY });
+        expect(a.headline).not.toMatch(/advis/i);
+        if (a.verdict === "gentle") expect(a.headline).toMatch(/slower season.*not a closed door\.$/);
+      }
+    }
+  });
+  it("names the three parts of Saturn's passage as the alerts and the dosha check do: first, middle, last", () => {
+    for (const patri of PATRIS) {
+      const a = answer(patri, "sade-sati", NOW, DEFAULT_PRESET, { sky: SKY });
+      expect(textOf(a)).not.toMatch(/\b(opening|closing|middle) third\b|\bpeak\b/);
     }
   });
 });
@@ -271,7 +302,7 @@ describe("the rules, on the reference chart (26 November 2026)", () => {
   it("says Saturn's long passage is running (Moon in Mīna, Saturn in Mīna) and when it ends", () => {
     const a = get("sade-sati");
     expect(a.headline).toMatch(/^Yes/);
-    expect(a.headline).toMatch(/middle third/);
+    expect(a.headline).toMatch(/middle part/);
     expect(a.verdict).toBe("gentle");
     expect(a.windows[0]?.startMs).toBeLessThan(NOW);
     expect(a.windows[0]?.endMs).toBeGreaterThan(NOW);

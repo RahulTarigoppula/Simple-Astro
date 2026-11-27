@@ -21,7 +21,7 @@ import { DoshaPicture } from "./DoshaPicture";
 import { useDosha } from "./useDosha";
 import "./dosha.css";
 
-const PART_WORD = { rising: "Rising", peak: "Peak", setting: "Setting" } as const;
+const PART_WORD = { rising: "First part", peak: "Middle part", setting: "Last part" } as const;
 const pctOf = (ms: number, a: number, b: number) => Math.min(100, Math.max(0, ((ms - a) / (b - a)) * 100));
 const yearOf = (ms: number, zone: string) => monthYear(ms, zone).slice(-4);
 const yearsOf = (s: SadeSatiSpan, zone: string) => `${yearOf(s.startMs, zone)} to ${yearOf(s.endMs, zone)}`;
@@ -248,7 +248,7 @@ export default function DoshaScreen() {
   );
 
   return (
-    <Page label="Dosha check" className="dosha" hero={hero} sky="night">
+    <Page label="Dosha check" className="dosha" hero={hero} sky="night" back>
       {!profile ? (
         <Reveal i={0}>
           <section className="v-card v-empty" aria-labelledby="ds-empty-h">

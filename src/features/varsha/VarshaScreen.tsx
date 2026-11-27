@@ -9,7 +9,7 @@ import { useSwipe } from "../../components/ui/gesture/useSwipe";
 import { Reveal } from "../../components/ui/Motion";
 import { Page, Row } from "../../components/ui/Page";
 import { chartStyleFor } from "../../data/regional";
-import { GRAHA_ENGLISH, GRAHA_NAMES, NAKSHATRA_NAMES, ORDINAL, SIGN_NAMES } from "../../data/tables/names";
+import { GRAHA_ENGLISH, GRAHA_NAMES, NAKSHATRA_NAMES, ORDINAL, SIGN_NAMES, SIGN_WESTERN } from "../../data/tables/names";
 import { GRAHA_IDS, type Profile } from "../../engine/types";
 import {
   CITATIONS,
@@ -50,7 +50,8 @@ function daysBetween(a: number, b: number, zone: string): number {
   return Math.round((civil(b) - civil(a)) / DAY);
 }
 const inDays = (n: number): string => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
-const degOf = (lon: number): string => `${Math.floor(lon % 30)}° ${SIGN_NAMES[Math.floor(lon / 30) % 12] ?? ""}`;
+// Everyday sign names in sentences and on the picture; the Sanskrit name stays in the small term lines.
+const degOf = (lon: number): string => `${Math.floor(lon % 30)}° ${SIGN_WESTERN[Math.floor(lon / 30) % 12] ?? ""}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // ─── the band's picture ──────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ function SunCircle({ v, sunNow, offset, nowMs, zone }: CircleProps) {
     <figure className="vp-pic">
       <svg viewBox="0 0 320 320" role="img" aria-label={label}>
         <circle className="vp-pic__ring" cx={C} cy={C} r={R} />
-        {SIGN_NAMES.map((name, i) => {
+        {SIGN_WESTERN.map((name, i) => {
           const [x0, y0] = pos(i * 30, R - 6);
           const [x1, y1] = pos(i * 30, R + 6);
           const [lx, ly] = pos(i * 30 + 15, R + 26);
@@ -100,7 +101,7 @@ function SunCircle({ v, sunNow, offset, nowMs, zone }: CircleProps) {
             <g key={name} className="vp-pic__sign">
               <path d={`M${x0} ${y0}L${x1} ${y1}`} />
               <text x={lx} y={ly + 3.5}>
-                {name}
+                {name.slice(0, 3)}
               </text>
             </g>
           );
@@ -239,7 +240,7 @@ function PlanetTable({ v }: { v: VarshaChart }) {
               </th>
               <td>
                 {v.timeUnknown ? "" : `${Math.floor(g.degInSign)}° `}
-                {SIGN_NAMES[g.sign]}
+                {SIGN_WESTERN[g.sign]}
                 {unsure ? " (or the next sign)" : ""}
                 {dig ? (
                   <span className="vp-term" lang="sa-Latn">
@@ -383,7 +384,7 @@ function bodiesOf(v: VarshaChart): ChartBody[] {
   }));
 }
 
-function Body({ v, profile, zone, where, setWhere, hasHere }: BodyProps) {
+function Body({ v, profile, zone, where, setWhere, hasHere, stepped }: BodyProps) {
   const settings = useSettings();
   const style = chartStyleFor(profile.tradition) ?? settings.chartStyle;
   const script: "devanagari" | "latin" = profile.tradition === "telugu" || profile.tradition === "tamil" ? "latin" : settings.chartScript;
@@ -419,7 +420,7 @@ function Body({ v, profile, zone, where, setWhere, hasHere }: BodyProps) {
     );
   }
 
-  const lagnaName = SIGN_NAMES[v.lagna.sign];
+  const lagnaName = SIGN_WESTERN[v.lagna.sign];
   const munthaLines = v.lines.filter((l) => l.id === "muntha" || l.id === "muntha-lord");
   const lagnaLines = v.lines.filter((l) => l.id !== "muntha" && l.id !== "muntha-lord");
   return (
@@ -433,7 +434,7 @@ function Body({ v, profile, zone, where, setWhere, hasHere }: BodyProps) {
             <p className="v-card__sub">
               The sky at the moment the year turns, with {lagnaName} rising.
               <span className="vp-term" lang="sa-Latn">
-                Varṣa-kuṇḍalī · Varṣa-lagna {lagnaName}
+                Varṣa-kuṇḍalī · Varṣa-lagna {SIGN_NAMES[v.lagna.sign]}
               </span>
             </p>
             <div className="vp-chart">
@@ -444,11 +445,12 @@ function Body({ v, profile, zone, where, setWhere, hasHere }: BodyProps) {
                 lagnaSign={v.lagna.sign}
                 bodies={bodiesOf(v)}
                 inkKey={`${v.year}-${v.place.lat}-${v.place.lon}`}
+                skipInk={stepped}
               />
             </div>
             <p className="vp-key">
               {GRAHA_IDS.map((id) => `${GRAHA_ABBR_EN[id]} ${GRAHA_ENGLISH[id]}`).join(" · ")}
-              {style === "north" ? ". The numbers are signs, 1 for Meṣa; the rising sign is the top diamond." : "."}
+              {style === "north" ? ". The numbers are signs, 1 for Aries; the rising sign is the top diamond." : "."}
             </p>
             {hasHere ? (
               <div className="v-seg v-seg--pill vp-where" role="group" aria-label="Place the chart is cast for">
@@ -540,6 +542,8 @@ interface BodyProps {
   where: VarshaWhere;
   setWhere: (w: VarshaWhere) => void;
   hasHere: boolean;
+  /** The reader has moved to another year or place: the chart is shown at once instead of drawing itself again. */
+  stepped: boolean;
 }
 
 export default function VarshaScreen() {
@@ -550,15 +554,21 @@ export default function VarshaScreen() {
   const profile = (id ? profiles?.find((p) => p.id === id) : active) ?? active;
   const [offset, setOffset] = useState(0);
   const [where, setWhere] = useState<VarshaWhere>("birth");
+  const [stepped, setStepped] = useState(false);
   const pid = profile?.id;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new person starts again on this year
   useEffect(() => {
     setOffset(0);
+    setStepped(false);
     setWhere("birth");
   }, [pid]);
   const { error, zone, nowMs, herePlace, current, data } = useVarsha(profile, offset, where);
   const min = current === 0 ? 0 : -1;
-  const go = (d: number) => setOffset((o) => Math.min(1, Math.max(min, o + d)));
+  const step = (to: number) => {
+    setStepped(true);
+    setOffset(Math.min(1, Math.max(min, to)));
+  };
+  const go = (d: number) => step(offset + d);
   const swipe = useSwipe({ onLeft: () => go(1), onRight: () => go(-1), disabled: !profile });
   // One evaluation of the Sun, well under a millisecond; held for the minute the clock holds.
   const ayanamsa = settings.preset.ayanamsa;
@@ -608,7 +618,7 @@ export default function VarshaScreen() {
                 type="button"
                 aria-pressed={offset === s.offset}
                 disabled={s.offset < min}
-                onClick={() => setOffset(s.offset)}
+                onClick={() => step(s.offset)}
               >
                 {offset === s.offset ? <SegPill id="vp-step" /> : null}
                 {s.label}
@@ -644,7 +654,18 @@ export default function VarshaScreen() {
           </section>
         </Reveal>
       ) : view ? (
-        <Body v={view.v} profile={profile} zone={zone} where={where} setWhere={setWhere} hasHere={!!herePlace && !view.v.timeUnknown} />
+        <Body
+          v={view.v}
+          profile={profile}
+          zone={zone}
+          where={where}
+          setWhere={(w) => {
+            setStepped(true);
+            setWhere(w);
+          }}
+          hasHere={!!herePlace && !view.v.timeUnknown}
+          stepped={stepped}
+        />
       ) : failed ? (
         <div className="v-skel">This year's chart could not be read just now.</div>
       ) : (

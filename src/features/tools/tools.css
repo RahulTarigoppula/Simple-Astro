@@ -1,12 +1,47 @@
-/* All tools: the same tiles as Today, four across on a desk. */
+/* All tools. A phone: each group is one card of rows, so every title sits on one edge and no line is cut.
+   A wider screen: the same rows as tiles, two across, then four on a desk. */
 .tools-hero .sky-hero__dial {
   max-width: 320px;
 }
-.tools-tiles > li > .v-row {
-  min-height: 132px;
+.tools-list {
+  margin-top: 14px;
+}
+.tools-list .v-row__t {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .tools-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .tools-list > li {
+    display: flex;
+    min-width: 0;
+  }
+  .tools-list > li + li {
+    border-top: 0;
+  }
+  .tools-list > li > .v-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 132px;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .tools-list .v-chev {
+    display: none;
+  }
 }
 @media (min-width: 1100px) {
-  .tools-tiles {
+  .tools-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

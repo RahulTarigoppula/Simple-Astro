@@ -91,6 +91,19 @@ describe("each porutham, positive and negative", () => {
     expect(pass("dina", moon(MAGHA - 1), moon(ASHVINI))).toBe(true); // 9th → 0
   });
 
+  it("Dina follows the almanac's list of counts: the 17th, 22nd and 27th stay open, and the same star ties for eight only", () => {
+    const tied = [];
+    for (let n = 2; n <= 27; n++) if (pass("dina", moon((n - 1) % 27), moon(ASHVINI))) tied.push(n);
+    expect(tied).toEqual([2, 4, 6, 8, 9, 11, 13, 15, 18, 20, 24, 26]);
+    const same = [];
+    for (let n = 0; n < 27; n++) if (pass("dina", moon(n), moon(n))) same.push(n);
+    expect(same).toEqual([ROHINI, 5, MAGHA, HASTA, 15, 21, 25, REVATI]);
+    const find = (a: number, b: number) => poruthams(moon(a), moon(b)).find((p) => p.id === "dina");
+    expect(find(16, ASHVINI)?.because).toContain("which the almanac's list leaves out");
+    expect(find(ROHINI, ROHINI)?.because).toBe("Both were born under Rohiṇī, one of the eight nakṣatras tradition accepts when shared.");
+    expect(find(ASHVINI, ASHVINI)?.pass).toBe(false);
+  });
+
   it("Gaṇa", () => {
     expect(pass("gana", moon(ASHVINI), moon(MRIGASHIRSHA))).toBe(true); // Deva, Deva
     expect(pass("gana", moon(KRITTIKA), moon(MAGHA))).toBe(true); // Rākṣasa, Rākṣasa

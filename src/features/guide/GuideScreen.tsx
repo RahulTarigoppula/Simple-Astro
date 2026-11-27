@@ -2,47 +2,21 @@
 // who has never met Indian astrology, or doesn't believe in it. Short on the page; the detail is folded.
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { useActiveProfile, useProfiles } from "../../app/hooks";
 import { Reveal } from "../../components/ui/Motion";
 import { ChevronRight, Page, Row, Section } from "../../components/ui/Page";
 import { GLOSSARY, type GlossaryGroup, GROUP_TITLES } from "../../data/glossary";
+import { useT } from "../../i18n";
+import { toolGroups } from "../tools/ToolsScreen";
 import "./guide.css";
 
 const GROUPS = Object.keys(GROUP_TITLES) as GlossaryGroup[];
 
-const STEPS: Array<{ title: string; body: string; to: string }> = [
-  { title: "Add a person", body: "A name, the birth date and time, and the birth place.", to: "/leaf/new" },
-  { title: "Read the birth chart", body: "Where the Sun, Moon and planets were, each with a plain explanation.", to: "/circle" },
-  { title: "See your forecast", body: "The day, week, month, quarter and year in plain English.", to: "/forecast" },
-  { title: "Check today", body: "The Hindu almanac for any day and place.", to: "/today" },
-  { title: "Explore the myths", body: "Every planet, sign and star has a story.", to: "/explore" },
-  { title: "Match a partner", body: "How two people fit, scored out of 100 from the 36-point Guna Milan.", to: "/milan" },
-  {
-    title: "Ask the chart",
-    body: "Pick a question about work, marriage, home, travel or timing; read a plain answer with the reasons.",
-    to: "/ask",
-  },
-  { title: "See your life as chapters", body: "The life timeline, with your own turning points placed on it.", to: "/timeline" },
-  {
-    title: "Check the doshas, calmly",
-    body: "Manglik, Kāla Sarpa, Sāḍe Sātī: what really applies, and how sure tradition is.",
-    to: "/dosha",
-  },
-  {
-    title: "Find a date for an occasion",
-    body: "A wedding, housewarming, naming or a vehicle, weighed for everyone involved.",
-    to: "/occasion",
-  },
-  { title: "Choose a baby's name", body: "Names that begin with the sound of the birth star, with meanings.", to: "/names" },
-  {
-    title: "Open everything else",
-    body: "Compare matches, the yearly chart, reminders, moving to another phone: all under More.",
-    to: "/tools",
-  },
+/** The first three things to do, in order. Everything else is grouped below the way the More screen groups it. */
+const firstSteps = (chart: string): Array<{ title: string; body: string; to: string }> => [
+  { title: "Add a person", body: "A name, the birth date and time, and the birth place. Start with yourself.", to: "/leaf/new" },
+  { title: "Read the birth chart", body: "Where the Sun, Moon and planets were, each with a plain explanation.", to: chart },
   { title: "Ask about today", body: "On Today, tap what you have in mind (travel, a talk, a new start) for a plain answer.", to: "/" },
-  { title: "Pick a good day", body: "The best days ahead for what you want to do, with the reasons.", to: "/pick" },
-  { title: "Follow the festivals", body: "The Hindu calendar for the year ahead, worked out for your place.", to: "/festivals" },
-  { title: "See the whole family", body: "Everyone saved on this device on one screen, with coming birthdays.", to: "/family" },
-  { title: "Note how days went", body: "One tap a day, kept beside what the sky had said.", to: "/journal" },
 ];
 
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
@@ -56,6 +30,15 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 
 export default function GuideScreen() {
   const [q, setQ] = useState("");
+  const active = useActiveProfile();
+  const profiles = useProfiles();
+  const { t } = useT();
+  const steps = firstSteps(active ? `/patri/${active.id}` : "/circle");
+  const second = profiles?.find((x) => x.id !== active?.id)?.id ?? null;
+  // the same groups, in the same order, as the More screen: one source, so this page cannot fall behind it
+  const groups = toolGroups(active?.id ?? null, second, t)
+    .map((g) => ({ ...g, tools: g.tools.filter((x) => !x.person || !!active) }))
+    .filter((g) => g.tools.length > 0);
   const query = q.trim().toLowerCase();
   const hits = useMemo(
     () =>
@@ -80,9 +63,9 @@ export default function GuideScreen() {
       className="guide"
     >
       <Reveal i={0} className="v-stack guide-block">
-        <Section title="What you can do" id="g-how" />
+        <Section title="Start here" note="Three things, in this order" id="g-how" />
         <ol className="v-list guide-steps" aria-labelledby="g-how">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <li key={s.title}>
               <Link to={s.to} className="v-row">
                 <span className="v-row__icon guide-steps__n" aria-hidden="true">
@@ -97,13 +80,38 @@ export default function GuideScreen() {
             </li>
           ))}
         </ol>
+      </Reveal>
+
+      <Reveal i={1} className="v-stack guide-block">
+        <Section
+          title="Then, whatever you need"
+          note={active ? "Open a group to see what is in it" : "More opens up once a person is saved"}
+          id="g-all"
+        />
+        {groups.map((g) => (
+          <details key={g.title} className="v-fold guide-tools">
+            <summary>
+              <span>
+                {g.title}
+                <span className="v-fold__s">{g.note}</span>
+              </span>
+            </summary>
+            <ul className="guide-tools__list">
+              {g.tools.map((x) => (
+                <li key={x.title}>
+                  <Row to={x.to} icon={x.icon} title={x.title} sub={x.sub} {...(g.tone ? { tone: g.tone } : {})} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
         <p className="guide-tip">
           Wherever you see <span className="guide-i">ⓘ</span> next to a word, tap it for a plain-English explanation. The magnifier at the
           top of every screen finds any screen, person, planet, festival or word.
         </p>
       </Reveal>
 
-      <Reveal i={1} className="v-stack guide-block">
+      <Reveal i={2} className="v-stack guide-block">
         <Section title="What is real, what is tradition" id="g-real" />
         <div className="v-card guide-real">
           <section aria-labelledby="g-real-a">
@@ -194,7 +202,8 @@ export default function GuideScreen() {
       </Fold>
       <Fold title="Reading a palm">
         <p>
-          The palm reader photographs your hand and describes its lines, on your device only. Open it from Home or from a person's chart.
+          The palm reader photographs your hand and describes its lines, on your device only. No camera? It reads a photo you already have
+          just as well. Open it from More, under You.
         </p>
       </Fold>
       <Fold title="What the name means">

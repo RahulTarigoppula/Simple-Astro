@@ -3,7 +3,10 @@
 // points. Rajju and Vedha are the two the tradition weighs heaviest.
 //
 // Rules re-typed by hand as facts from the common Tamil almanac (pañcāṅgam) practice; where schools
-// differ, ONE reading is followed and named in the rule text. Sides are positional, as in
+// differ, ONE reading is followed and named in the rule text. Each rule was re-checked against
+// public descriptions on 2026-11-27 (docs/VERIFICATION-LOG.md, "The ten poruthams"): Dina was
+// corrected to the almanac's list of counts and the same-star rule; the others stood, with the
+// points where almanacs differ now said in the rule text. Sides are positional, as in
 // ashtakoota.ts: `a` is the vara (boy) column and `b` the kanyā (girl) column. The classical counts
 // run FROM the kanyā's nakshatra (or sign) TO the vara's. Nothing here reads a profile's gender.
 //
@@ -54,13 +57,13 @@ const META: Record<PoruthamId, { name: string; nameDev: string; rule: string; we
   dina: {
     name: "Dina",
     nameDev: "दिन",
-    rule: "Count the nakṣatras from the second person's to the first person's, inclusively, and divide by nine. A remainder of 2, 4, 6, 8 or 0 ties the knot; 1, 3, 5 or 7 leaves it open.",
+    rule: "Count the nakṣatras from the second person's to the first person's, inclusively. The almanac's list ties the knot at the 2nd, 4th, 6th, 8th, 9th, 11th, 13th, 15th, 18th, 20th, 24th and 26th: the counts that leave 2, 4, 6, 8 or nothing over when divided by nine, without the 17th, 22nd and 27th. (Readings that go by the remainder alone tie those three as well.) The same nakṣatra for both ties the knot only for Rohiṇī, Ārdrā, Maghā, Hasta, Viśākhā, Śravaṇa, Uttara Bhādrapadā and Revatī.",
     weighs: "the day-to-day accord of the two lives",
   },
   gana: {
     name: "Gaṇa",
     nameDev: "गण",
-    rule: "Each nakṣatra is Deva, Manuṣya or Rākṣasa in temperament. The same gaṇa, or Deva with Manuṣya, ties the knot; a Rākṣasa nakṣatra beside a Deva or Manuṣya one leaves it open.",
+    rule: "Each nakṣatra is Deva, Manuṣya or Rākṣasa in temperament. The same gaṇa, or Deva with Manuṣya, ties the knot; a Rākṣasa nakṣatra beside a Deva or Manuṣya one leaves it open. School followed: the stricter one; some almanacs pass Manuṣya with Rākṣasa as middling.",
     weighs: "temperament: how the two natures meet",
   },
   mahendra: {
@@ -72,7 +75,7 @@ const META: Record<PoruthamId, { name: string; nameDev: string; rule: string; we
   "stri-dirgha": {
     name: "Strī-dīrgha",
     nameDev: "स्त्रीदीर्घ",
-    rule: "Count from the second person's nakṣatra to the first person's. Beyond the 13th the knot is tied; at the 13th or nearer it stays open.",
+    rule: "Count from the second person's nakṣatra to the first person's. Beyond the 13th the knot is tied; at the 13th or nearer it stays open. Some almanacs accept a nearer count, beyond the 9th or the 7th, as middling.",
     weighs: "the second person's ease and standing through the long years",
   },
   yoni: {
@@ -96,7 +99,7 @@ const META: Record<PoruthamId, { name: string; nameDev: string; rule: string; we
   vashya: {
     name: "Vaśya",
     nameDev: "वश्य",
-    rule: "Each sign holds certain signs under its sway. Meṣa: Siṃha, Vṛścika. Vṛṣabha: Karka, Tulā. Mithuna: Kanyā. Karka: Vṛścika, Dhanu. Siṃha: Tulā. Kanyā: Mithuna, Mīna. Tulā: Kanyā, Makara. Vṛścika: Karka. Dhanu: Mīna. Makara: Meṣa, Kumbha. Kumbha: Meṣa. Mīna: Makara. The knot is tied when either Moon sign holds the other.",
+    rule: "Each sign holds certain signs under its sway. Meṣa: Siṃha, Vṛścika. Vṛṣabha: Karka, Tulā. Mithuna: Kanyā. Karka: Vṛścika, Dhanu. Siṃha: Tulā. Kanyā: Mithuna, Mīna. Tulā: Kanyā, Makara. Vṛścika: Karka. Dhanu: Mīna. Makara: Meṣa, Kumbha. Kumbha: Meṣa. Mīna: Makara. The knot is tied when either Moon sign holds the other. Almanacs print slightly different tables.",
     weighs: "mutual regard and attraction",
   },
   rajju: {
@@ -114,8 +117,18 @@ const META: Record<PoruthamId, { name: string; nameDev: string; rule: string; we
 };
 
 // ─── tables ──────────────────────────────────────────────────────────────────
-/** Dina: remainders (count mod 9) that tie the knot. */
+/** Dina: remainders (count mod 9) behind the almanac's list. */
 export const DINA_GOOD_REMAINDERS: readonly number[] = [2, 4, 6, 8, 0];
+/**
+ * Dina: the counts that tie the knot, as the almanacs print them. It is the remainder rule with
+ * the 17th, the 22nd (the vaināśika star) and the 27th left out.
+ */
+export const DINA_GOOD_COUNTS: readonly number[] = [2, 4, 6, 8, 9, 11, 13, 15, 18, 20, 24, 26];
+/**
+ * Dina: when both have the same nakṣatra (count 1) the knot is tied only for these eight:
+ * Rohiṇī, Ārdrā, Maghā, Hasta, Viśākhā, Śravaṇa, Uttara Bhādrapadā, Revatī.
+ */
+export const DINA_SAME_STAR: readonly number[] = [3, 5, 9, 12, 15, 21, 25, 26];
 /** Mahendra: the counts that tie the knot. */
 export const MAHENDRA_COUNTS: readonly number[] = [4, 7, 10, 13, 16, 19, 22, 25];
 /** Strī-dīrgha: the count must exceed this. */
@@ -211,11 +224,17 @@ export function poruthams(a: MoonPlacement, b: MoonPlacement): PoruthamResult[] 
 
   // 1 Dina
   const rem = n % 9;
-  const dinaPass = DINA_GOOD_REMAINDERS.includes(rem);
+  const sameStar = n === 1;
+  const dinaPass = sameStar ? DINA_SAME_STAR.includes(a.nak) : DINA_GOOD_COUNTS.includes(n);
+  const leftOut = !dinaPass && DINA_GOOD_REMAINDERS.includes(rem);
   const dina = mk(
     "dina",
     dinaPass,
-    `${cap(counted)}; by nines it leaves ${rem}${rem === 0 ? " (a full nine)" : ""}, ${dinaPass ? "a kind remainder" : "an unkind remainder"}.`,
+    sameStar
+      ? `Both were born under ${to}, ${dinaPass ? "one of the eight nakṣatras tradition accepts when shared" : "which is not one of the eight nakṣatras tradition accepts when shared"}.`
+      : leftOut
+        ? `${cap(counted)}, which the almanac's list leaves out although by nines it leaves ${rem}${rem === 0 ? " (a full nine)" : ""}; readings by the remainder alone tie it.`
+        : `${cap(counted)}; by nines it leaves ${rem}${rem === 0 ? " (a full nine)" : ""}, ${dinaPass ? "a kind remainder" : "an unkind remainder"}.`,
   );
 
   // 2 Gaṇa

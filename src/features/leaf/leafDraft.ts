@@ -1,6 +1,9 @@
 // The form as it is being filled, and where it is kept while the person is away from it.
-// The draft lives in sessionStorage (this tab only, gone when the tab closes), so tapping away,
-// Back then Forward, or a reload never throws away what was typed. Nothing here leaves the device.
+// A half-filled "Add a person" form lives in localStorage, so it is still there after the app is
+// closed and opened again; it goes on save, on "Start again", and with "delete everything" (which
+// removes every `vyom-` key). Unsaved changes to a person who is already saved live in sessionStorage
+// (this tab only): a stale edit must never come back days later over newer details.
+// Nothing here leaves the device.
 import type { Tradition } from "../../data/regional";
 import type { Place } from "../../engine/types";
 
@@ -95,10 +98,13 @@ function draftOf(x: unknown): Draft | null {
   };
 }
 
+/** Where a key is kept: the new-person draft outlives the tab, an edit's draft does not. */
+const storeOf = (key: string): Storage => (key === DRAFT_KEY ? localStorage : sessionStorage);
+
 /** The draft kept under this key, or null (none kept, storage switched off, or not readable). */
 export function readDraft(key: string): Draft | null {
   try {
-    const raw = sessionStorage.getItem(key);
+    const raw = storeOf(key).getItem(key);
     return raw ? draftOf(JSON.parse(raw)) : null;
   } catch {
     return null;
@@ -107,7 +113,7 @@ export function readDraft(key: string): Draft | null {
 
 export function writeDraft(key: string, draft: Draft): void {
   try {
-    sessionStorage.setItem(key, JSON.stringify(draft));
+    storeOf(key).setItem(key, JSON.stringify(draft));
   } catch {
     // Storage is full or switched off: the form still works, it just is not kept.
   }
@@ -115,7 +121,7 @@ export function writeDraft(key: string, draft: Draft): void {
 
 export function clearDraft(key: string): void {
   try {
-    sessionStorage.removeItem(key);
+    storeOf(key).removeItem(key);
   } catch {
     // Nothing was kept.
   }

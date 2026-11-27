@@ -34,6 +34,18 @@ export const NAME_SOUNDS: readonly (readonly [string, string, string, string])[]
   ["De", "Do", "Cha", "Chi"],
 ];
 
+/**
+ * A second reading of five sounds. Many almanacs, above all in the Hindi-speaking north where व and
+ * ब are often said alike, read Rohiṇī's Va, Vi, Vu and Mṛgaśīrṣa's Ve, Vo as Ba, Bi, Bu, Be, Bo.
+ * The table itself (NAME_SOUNDS) is unchanged; this is an alternate reading, to be shown as such.
+ */
+export const ALSO_READ_AS: Readonly<Record<string, string>> = { Va: "Ba", Vi: "Bi", Vu: "Bu", Ve: "Be", Vo: "Bo" };
+
+/** The other way many almanacs read a sound of the table ("Va" → "Ba"), or null when there is none. */
+export function alsoReadAs(sound: string): string | null {
+  return ALSO_READ_AS[sound] ?? null;
+}
+
 export interface NameSounds {
   /** All four sounds of the birth star. */
   all: readonly [string, string, string, string];

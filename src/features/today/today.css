@@ -653,3 +653,20 @@
 .alm-foot .v-actions {
   justify-content: flex-end;
 }
+
+/* A narrow phone: sunrise and sunset share a row and the Moon's star takes its own, so no word is cut. */
+@media (max-width: 359px) {
+  .alm-band__chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .alm-band__chips > span:last-child {
+    grid-column: 1 / -1;
+    min-height: 50px;
+  }
+  .alm-seg > button {
+    padding: 0 4px;
+  }
+  .alm-row {
+    padding-inline: 16px;
+  }
+}

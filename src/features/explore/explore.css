@@ -137,9 +137,25 @@
 }
 .ex-pager {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
+}
+/* the way to the whole list, on its own line under previous and next */
+.ex-pager .ex-pager__all {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+}
+/* a mark such as "Moon is here": its own line under the name */
+.ex-list .ex-mark {
+  display: flex;
+  width: fit-content;
+  margin-top: 6px;
 }
 .ex-pager__a {
   display: inline-flex;
@@ -155,16 +171,18 @@
   line-height: 1.25;
   text-decoration: none;
 }
-.ex-pager__a:last-child {
+.ex-pager__a:nth-child(2) {
+  margin-left: auto;
   padding: 8px 12px 8px 20px;
   text-align: right;
 }
 .ex-pager__a:hover {
   background: rgba(var(--tint), 0.1);
 }
+/* a long name wraps between words; it is never broken inside one (the two links wrap onto two lines first) */
 .ex-pager__a > span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ex-pager svg {
   flex: none;

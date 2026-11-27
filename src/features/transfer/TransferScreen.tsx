@@ -36,6 +36,10 @@ import "./transfer.css";
 
 type Mode = "send" | "receive";
 
+/** From this QR version up the squares are small on a phone screen: the text is offered as the easier way. */
+const DENSE_FROM = 15;
+const TOO_LONG = 99;
+
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name;
 const people = (n: number): string => (n === 1 ? "1 person" : `${n} people`);
 
@@ -199,6 +203,14 @@ function Send({
     haptics.selection();
   };
   const text = encodePeople(chosen.map(carry));
+  // a long name or place makes a bigger code: say so before the other phone struggles with it
+  const version = useMemo(() => {
+    try {
+      return code ? encodeText(code).version : 0;
+    } catch {
+      return TOO_LONG;
+    }
+  }, [code]);
   const what = chosen.length === 1 ? "the code" : `the ${chosen.length} codes`;
 
   if (all.length === 0) {
@@ -237,7 +249,13 @@ function Send({
 
       {current && code ? (
         <section className="v-card tr-code" aria-label="The code to scan">
-          <div className="tr-code__card">
+          {version === TOO_LONG ? (
+            <p className="v-note v-note--warn tr-code__dense" role="status">
+              {firstName(current.name)}'s details are too long for one code. Send them as text instead, with the button below: nothing is
+              lost that way.
+            </p>
+          ) : null}
+          <div className="tr-code__card" hidden={version === TOO_LONG}>
             {many ? (
               <button
                 type="button"
@@ -275,7 +293,13 @@ function Send({
               </button>
             </div>
           ) : null}
-          <ol className="tr-steps">
+          {version >= DENSE_FROM && version !== TOO_LONG ? (
+            <p className="v-note tr-code__dense" role="status">
+              A long name or place makes this a fine-grained code. Hold the other phone steady and close. If it will not read, send the text
+              below instead.
+            </p>
+          ) : null}
+          <ol className="tr-steps" hidden={version === TOO_LONG} style={version === TOO_LONG ? { display: "none" } : undefined}>
             <li>Turn this screen's brightness up.</li>
             <li>
               On the other phone, open Vyomaphala and find <b>Move to another phone</b>, then <b>Receive on this phone</b>.
@@ -361,6 +385,7 @@ function Receive({
   const [error, setError] = useState("");
   const [anyway, setAnyway] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const photo = useRef<HTMLInputElement>(null);
   const review = useRef<HTMLElement>(null);
   const scans = canScan();
@@ -388,17 +413,23 @@ function Receive({
     if (!file) return;
     try {
       const read = await makeQrReader();
+      if (!read) {
+        setError("This phone cannot read codes from pictures. Ask for the code as text and paste it below.");
+        return;
+      }
       const bitmap = await createImageBitmap(file);
-      const texts = read ? await read(bitmap) : [];
+      const texts = await read(bitmap);
       bitmap.close();
       const mine = texts.find(looksLikeCode);
       if (mine) take(mine);
       else
         setError(
-          texts.length ? "That picture holds a different kind of code." : "No code was found in that picture. Try a closer, sharper photo.",
+          texts.length
+            ? "That picture holds a different kind of code, not one from Vyomaphala."
+            : "No code was found in that picture. Try a closer, sharper photo with the whole square in it, or paste the code as text.",
         );
     } catch {
-      setError("That picture could not be read.");
+      setError("That picture could not be opened. Try another photo, or paste the code as text.");
     }
   };
 
@@ -408,9 +439,10 @@ function Receive({
   const add = async () => {
     if (!adding.length || busy) return;
     setBusy(true);
+    setSaveError("");
+    const ids: string[] = [];
     try {
       const now = Date.now();
-      const ids: string[] = [];
       for (const [i, r] of adding.entries()) {
         const id = crypto.randomUUID();
         // each a millisecond apart, so the people list keeps the order of the codes
@@ -429,8 +461,12 @@ function Receive({
       );
       clear();
       navigate(`/patri/${first}`);
-    } catch (e) {
-      toast(`Could not save: ${e instanceof Error ? e.message : String(e)}`, "danger");
+    } catch {
+      setSaveError(
+        ids.length
+          ? `Only ${people(ids.length)} of ${adding.length} could be saved on this phone. They are in your people list; press Start again and read the others once more.`
+          : "Could not save on this phone, so nobody was added. Try again; if it keeps happening, close the app and open it again.",
+      );
       setBusy(false);
     }
   };
@@ -491,6 +527,11 @@ function Receive({
               Start again
             </button>
           </div>
+          {saveError ? (
+            <p className="v-error" role="alert">
+              {saveError}
+            </p>
+          ) : null}
           {adding.length === 0 && rows[0]?.twin ? (
             <Link className="v-link" to={`/patri/${rows[0].twin.id}`}>
               Open {firstName(rows[0].twin.name)}'s chart

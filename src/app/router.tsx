@@ -1,5 +1,6 @@
-import { createHashRouter, Navigate } from "react-router";
+import { createHashRouter, matchRoutes, Navigate } from "react-router";
 import { RouteError } from "./RouteError";
+import { loadScreen } from "./RouteErrorRecovery";
 import { Shell } from "./Shell";
 
 type ScreenModule = { default: React.ComponentType };
@@ -9,8 +10,9 @@ const screens = import.meta.glob<ScreenModule>("../features/*/*Screen.tsx");
 const screen = (path: string) => async () => {
   const load = screens[`../features/${path}.tsx`];
   if (!load) throw new Error(`screen ${path} is missing from this build`);
-  const m = await load();
-  return { Component: m.default };
+  // A screen whose file will not load becomes a screen that throws, so the error page (and its one
+  // automatic reload) shows instead of an empty shell.
+  return loadScreen(load);
 };
 
 /** The main tabs, fetched and parsed ahead of the first tap on them. */
@@ -23,15 +25,51 @@ const WARM = [
   "milan/MilanScreen",
 ];
 
-/** After the first paint, load the main tabs' chunks one at a time whenever the browser is idle. Never in tests. */
+type IdleWin = { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+const idle = (run: () => void): void => {
+  const w = window as unknown as IdleWin;
+  if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(run, { timeout: 4000 });
+  else window.setTimeout(run, 300);
+};
+
+/**
+ * Runs `run` once the first screen's code has arrived and been shown, `waitMs` later, when the browser is
+ * idle. Work that is not needed for the first screen (other tabs' chunks, the offline copy) waits here, so
+ * on a slow phone it never takes the network or the processor from the screen being opened.
+ */
+export function afterFirstScreen(run: () => void, waitMs = 0): void {
+  if (typeof window === "undefined") return;
+  const go = (): void => void window.setTimeout(() => idle(run), waitMs);
+  if (router.state.initialized) {
+    go();
+    return;
+  }
+  const stop = router.subscribe((s) => {
+    if (!s.initialized) return;
+    stop();
+    go();
+  });
+}
+
+/** A press (or a mouse resting, or the keyboard landing) on a link starts fetching its screen before the tap ends. */
+function warmLink(e: Event): void {
+  if (e.type === "pointerover" && (e as PointerEvent).pointerType !== "mouse") return;
+  const target = e.target as Element | null;
+  const href = target?.closest?.("a[href^='#/']")?.getAttribute("href");
+  if (!href) return;
+  const path = href.slice(1).split(/[?#]/)[0] ?? "/";
+  const matches = matchRoutes(router.routes, path);
+  const leaf = matches?.[matches.length - 1]?.route;
+  // a screen already loaded has no `lazy` left; one that cannot be fetched now is fetched by the tap itself
+  if (typeof leaf?.lazy === "function") void Promise.resolve(leaf.lazy()).catch(() => undefined);
+}
+
+/**
+ * Once the first screen is up, load the main tabs' chunks one at a time whenever the browser is idle, and
+ * from then on fetch any other screen the moment its link is pressed. Never in tests.
+ */
 export function warmScreens(): void {
   if (import.meta.env.MODE === "test" || typeof window === "undefined") return;
-  type IdleWin = { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-  const idle = (run: () => void): void => {
-    const w = window as unknown as IdleWin;
-    if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(run, { timeout: 4000 });
-    else window.setTimeout(run, 300);
-  };
   const step = (i: number): void => {
     const path = WARM[i];
     if (!path) return;
@@ -41,8 +79,11 @@ export function warmScreens(): void {
       (screens[`../features/${path}.tsx`]?.() ?? Promise.resolve()).then(next, next);
     });
   };
+  for (const type of ["pointerdown", "pointerover", "focusin"]) {
+    document.addEventListener(type, warmLink, { capture: true, passive: true });
+  }
   // the first screen and its own background reading come first
-  window.setTimeout(() => step(0), 1500);
+  afterFirstScreen(() => step(0), 1500);
 }
 
 /** The twelve routes of §4, hash-based so Pages deep links need no rewrite. */

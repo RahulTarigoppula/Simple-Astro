@@ -52,7 +52,7 @@ describe("Yearly chart", () => {
     expect(await headline(/^Your year turned on 1[45] March \d{4} at \d{1,2}:\d\d [ap]m$/)).toBeInTheDocument();
     expect(screen.getByText(new RegExp(`runs until it turns again on ${WHEN}, (today|tomorrow|in \\d+ days)\\.$`))).toBeInTheDocument();
 
-    const pic = screen.getByRole("img", { name: /^The Sun's yearly circle through the twelve signs\. The birth point is at 29° Kumbha/ });
+    const pic = screen.getByRole("img", { name: /^The Sun's yearly circle through the twelve signs\. The birth point is at 29° Aquarius/ });
     expect(pic.querySelectorAll(".vp-pic__sign")).toHaveLength(12);
     expect(pic.querySelector(".vp-pic__sun")).not.toBeNull();
     expect(pic.querySelector(".vp-pic__gone")).not.toBeNull();
@@ -76,7 +76,7 @@ describe("Yearly chart", () => {
     expect(screen.getByText("Five candidates; Vyomaphala does not choose between them")).toBeInTheDocument();
     expect(screen.getByText(/so it names no lord\s+of the year/)).toBeInTheDocument();
     expect(screen.getByText("The tri-rāśi lord: not worked out here")).toBeInTheDocument();
-    expect(screen.getByText(/^At birth the Sun stood at 29° Kumbha among the stars\./)).toHaveTextContent(
+    expect(screen.getByText(/^At birth the Sun stood at 29° Aquarius among the stars\./)).toHaveTextContent(
       "less than a thousandth of a second of arc from the birth point",
     );
     expect(screen.getByRole("link", { name: /^Your year ahead/ })).toHaveAttribute("href", `/year/${ID}`);

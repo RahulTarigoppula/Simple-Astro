@@ -14,12 +14,12 @@ const DAY = 86_400_000;
 /** What each house from the Moon touches in ordinary life. */
 export const HOUSE_AREA: readonly string[] = [
   "",
-  "yourself, health and mood",
+  "yourself, energy and mood",
   "money, family and speech",
   "courage, siblings and short trips",
   "home, mother and peace of mind",
   "children, creativity and romance",
-  "health, work, rivals and debts",
+  "daily work, effort and rivals",
   "partner, marriage and dealings",
   "sudden changes and hidden matters",
   "luck, teachers, faith and long journeys",
@@ -241,7 +241,7 @@ const HEADLINE: Record<Period, Record<Forecast["tone"], string>> = {
     bright: "A year of expansion by the classical reckoning.",
     steady: "A year of steady building.",
     mixed: "A year of give and take, with both growth and lessons.",
-    testing: "A year of hard-won lessons; tradition promises they last.",
+    testing: "A year of hard-won lessons; tradition says such lessons stay.",
   },
 };
 

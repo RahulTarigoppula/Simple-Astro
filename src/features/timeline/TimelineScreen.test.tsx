@@ -114,6 +114,8 @@ describe("Life timeline", { timeout: 60_000 }, () => {
     ).toEqual(["Started work", "Moved city", "Something else"]);
     fireEvent.click(within(group).getByRole("button", { name: "Started work" }));
     expect(within(sec).getByRole("button", { name: "Work" })).toHaveAttribute("aria-pressed", "true");
+    // with the form open every kind is shown, so the heading no longer says "for example"
+    expect(within(sec).getByRole("group", { name: "What kind of turning point?" })).toBeInTheDocument();
     const save = within(sec).getByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
     const year = within(sec).getByLabelText("Year") as HTMLSelectElement;
@@ -187,6 +189,8 @@ describe("Life timeline", { timeout: 60_000 }, () => {
     fireEvent.click(within(sec).getByRole("button", { name: "Remove Marriage, 20 November 2019" }));
     const note = await within(sec).findByRole("status");
     expect(note).toHaveTextContent("Removed “Marriage, 20 November 2019”.");
+    // the way back stands in the list, where the event stood, not under the form
+    expect(note.closest("ul")).toHaveAccessibleName("Your events, earliest first");
     await waitFor(() => expect(within(sec).queryByText("Marriage, 20 November 2019")).toBeNull());
     expect(await listLifeEvents(ID)).toEqual([]);
     fireEvent.click(within(note).getByRole("button", { name: "Undo" }));
@@ -213,7 +217,10 @@ describe("Life timeline", { timeout: 60_000 }, () => {
     await seed({ timeUnknown: true });
     await saveLifeEvent({ profileId: ID, kind: "work", when: "2016-07" });
     renderAt();
-    await band();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /^Age 32, likely in the Venus chapter$/ }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".tml-band__line")).toHaveTextContent(/Counted for noon.*from about 2015 to 2035/);
     expect(screen.getByRole("note")).toHaveTextContent(
       /birth time is not known.*may fall up to about \d+ years earlier or later.*natural\s+meanings only/,
     );

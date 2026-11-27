@@ -51,8 +51,17 @@ test("home answers how the day is for the saved person", async ({ page }) => {
 test("the person chip opens people and settings", async ({ page }) => {
   await sealReferenceLeaf(page);
   await page.goto("#/");
-  await page.getByRole("button", { name: /switch person/i }).click();
-  await expect(page.getByRole("radio", { name: /Rahul/ })).toBeChecked();
+  // Going to "#/" only changes the address: the chart screen, which has a person chip of its own,
+  // stays on the page until Home's file has arrived. A click before that opens the chart screen's
+  // sheet, which is then thrown away with it. So wait until Home itself is drawn, for this person,
+  // and the chart screen is gone, and only then use the chip (there is exactly one by then).
+  await expect(page.getByRole("heading", { name: /, Rahul$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /this is you/i })).toHaveCount(0);
+  const chip = page.getByRole("button", { name: /switch person/i });
+  await expect(chip).toHaveCount(1);
+  await chip.click();
+  const people = page.getByRole("dialog").getByRole("radiogroup", { name: "Choose a person" });
+  await expect(people.getByRole("radio", { name: /Rahul/ })).toBeChecked();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/#\/drawer/);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();

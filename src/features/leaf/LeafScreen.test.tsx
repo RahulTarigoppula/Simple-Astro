@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../data/db";
-import { upsertProfile } from "../../data/repo";
+import { upsertProfile, wipeEverything } from "../../data/repo";
 import { REFERENCE_PROFILE } from "../../engine/patri";
 import type { Place, Profile } from "../../engine/types";
 import LeafScreen from "./LeafScreen";
@@ -85,6 +85,7 @@ async function pickPlace() {
 describe("LeafScreen: adding a person, step by step", () => {
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.removeItem("vyom-leaf-draft");
     await db.profiles.clear();
     await db.settings.clear();
     await db.patris.clear();
@@ -142,6 +143,7 @@ describe("LeafScreen: adding a person, step by step", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Where were you born?" })).toBeInTheDocument();
     first.unmount();
     sessionStorage.clear();
+    localStorage.removeItem("vyom-leaf-draft");
 
     await upsertProfile(REFERENCE_PROFILE);
     renderLeaf();
@@ -258,6 +260,23 @@ describe("LeafScreen: adding a person, step by step", () => {
     next();
     await onStep(4);
     expect(screen.getByRole("heading", { name: "Check and save" })).toHaveFocus();
+  });
+
+  it("the keyboard's Search key takes a single match, and never guesses between several", async () => {
+    renderLeaf();
+    await fillWho();
+    await fillWhen();
+    const search = screen.getByRole("searchbox", { name: "Place of birth" });
+    fireEvent.change(search, { target: { value: "Vijayapura" } });
+    await screen.findByRole("list", { name: "Places found" });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByText("The place you pick will show here.")).toBeInTheDocument(); // two towns: nothing is picked
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "Be" } });
+    await screen.findByRole("button", { name: /^Bengaluru/ });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByText("Bengaluru, Karnataka, India")).toBeInTheDocument();
+    expect(screen.getByText("Step 3 of 4")).toBeInTheDocument(); // chosen, but going on is still a tap
   });
 
   it("drops the loose look-alikes after the last real match, and tells two same-named places apart", async () => {
@@ -491,6 +510,7 @@ describe("LeafScreen: adding a person, step by step", () => {
 describe("LeafScreen: /leaf/new?example=1", () => {
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.removeItem("vyom-leaf-draft");
     await db.profiles.clear();
     await db.settings.clear();
     await db.patris.clear();
@@ -526,7 +546,7 @@ describe("LeafScreen: /leaf/new?example=1", () => {
     const first = renderLeaf();
     await onStep(1);
     type("Name", "Somebody half typed");
-    await waitFor(() => expect(sessionStorage.getItem("vyom-leaf-draft")).not.toBeNull());
+    await waitFor(() => expect(localStorage.getItem("vyom-leaf-draft")).not.toBeNull());
     first.unmount();
 
     renderLeaf("/leaf/new?example=1");
@@ -537,7 +557,7 @@ describe("LeafScreen: /leaf/new?example=1", () => {
     await onStep(1);
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Step 2: When" })).toBeDisabled();
-    await waitFor(() => expect(sessionStorage.getItem("vyom-leaf-draft")).toBeNull());
+    await waitFor(() => expect(localStorage.getItem("vyom-leaf-draft")).toBeNull());
     expect(await db.profiles.count()).toBe(0);
   });
 
@@ -555,6 +575,7 @@ describe("LeafScreen: /leaf/new?example=1", () => {
 describe("LeafScreen: the draft and the action bar", () => {
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.removeItem("vyom-leaf-draft");
     await db.profiles.clear();
     await db.settings.clear();
     await db.patris.clear();
@@ -598,7 +619,7 @@ describe("LeafScreen: the draft and the action bar", () => {
     await onStep(3);
     fireEvent.click(screen.getByText("Advanced"));
     fireEvent.click(screen.getByRole("radio", { name: "Bombay +04:51" }));
-    expect(JSON.parse(sessionStorage.getItem("vyom-leaf-draft") ?? "{}")).toMatchObject({ name: "Asha", place: { name: "Bengaluru" } });
+    expect(JSON.parse(localStorage.getItem("vyom-leaf-draft") ?? "{}")).toMatchObject({ name: "Asha", place: { name: "Bengaluru" } });
     first.unmount();
 
     // A reload on step 3 stays on step 3.
@@ -641,7 +662,7 @@ describe("LeafScreen: the draft and the action bar", () => {
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
     expect(screen.queryByText("Carrying on where you left off.")).toBeNull();
     expect(screen.getByRole("button", { name: "Step 2: When" })).toBeDisabled();
-    await waitFor(() => expect(sessionStorage.getItem("vyom-leaf-draft")).toBeNull());
+    await waitFor(() => expect(localStorage.getItem("vyom-leaf-draft")).toBeNull());
   });
 
   it("the example replaces a stale draft", async () => {
@@ -655,7 +676,7 @@ describe("LeafScreen: the draft and the action bar", () => {
     fireEvent.click(screen.getByRole("button", { name: /fill in an example/i }));
     await onStep(4);
     expect(screen.getByRole("main")).toHaveTextContent("Rahul");
-    expect(JSON.parse(sessionStorage.getItem("vyom-leaf-draft") ?? "{}")).toMatchObject({ name: "Rahul", y: 1994 });
+    expect(JSON.parse(localStorage.getItem("vyom-leaf-draft") ?? "{}")).toMatchObject({ name: "Rahul", y: 1994 });
     fireEvent.click(screen.getByRole("button", { name: "Save and see the chart" }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/patri\//));
     expect((await db.profiles.toArray())[0]?.name).toBe("Rahul");
@@ -668,10 +689,10 @@ describe("LeafScreen: the draft and the action bar", () => {
     await pickPlace();
     next();
     await onStep(4);
-    expect(sessionStorage.getItem("vyom-leaf-draft")).not.toBeNull();
+    expect(localStorage.getItem("vyom-leaf-draft")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: SAVE }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/patri\//));
-    expect(sessionStorage.getItem("vyom-leaf-draft")).toBeNull();
+    expect(localStorage.getItem("vyom-leaf-draft")).toBeNull();
     unmount();
 
     renderLeaf();
@@ -680,8 +701,46 @@ describe("LeafScreen: the draft and the action bar", () => {
     expect(screen.queryByText("Carrying on where you left off.")).toBeNull();
   });
 
+  it("keeps a half-filled new person after the app is closed, and 'delete everything' removes it", async () => {
+    const first = renderLeaf();
+    await fillWho();
+    fillDate();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("vyom-leaf-draft") ?? "{}")).toMatchObject({ name: "Asha", y: 1994 }));
+    first.unmount();
+    sessionStorage.clear(); // the app was closed: everything kept for the tab is gone
+
+    const second = renderLeaf();
+    await onStep(1);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Asha");
+    expect(screen.getByText("Carrying on where you left off.")).toBeInTheDocument();
+    next();
+    await onStep(2);
+    expect(screen.getByRole("textbox", { name: "Year" })).toHaveValue("1994");
+    second.unmount();
+
+    await wipeEverything();
+    expect(localStorage.getItem("vyom-leaf-draft")).toBeNull();
+    renderLeaf();
+    await onStep(1);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    expect(screen.queryByText("Carrying on where you left off.")).toBeNull();
+  });
+
+  it("never keeps changes to a saved person beyond the tab", async () => {
+    await upsertProfile(REFERENCE_PROFILE);
+    const key = `vyom-leaf-draft:${REFERENCE_PROFILE.id}`;
+    renderLeaf(`/leaf/${REFERENCE_PROFILE.id}/edit`);
+    await onStep(4);
+    fireEvent.click(screen.getByRole("button", { name: "Change the name" }));
+    await onStep(1);
+    type("Name", "Rahul T");
+    await waitFor(() => expect(sessionStorage.getItem(key)).not.toBeNull());
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem("vyom-leaf-draft")).toBeNull();
+  });
+
   it("ignores a draft that cannot be read, and works with storage switched off", async () => {
-    sessionStorage.setItem("vyom-leaf-draft", "{not json");
+    localStorage.setItem("vyom-leaf-draft", "{not json");
     const first = renderLeaf();
     await onStep(1);
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
@@ -716,7 +775,7 @@ describe("LeafScreen: the draft and the action bar", () => {
     type("Name", "Rahul T");
     expect(screen.queryByText("Carrying on where you left off.")).toBeNull();
     await waitFor(() => expect(sessionStorage.getItem(key)).not.toBeNull());
-    expect(sessionStorage.getItem("vyom-leaf-draft")).toBeNull();
+    expect(localStorage.getItem("vyom-leaf-draft")).toBeNull();
     first.unmount();
 
     const { router } = renderLeaf(at);
@@ -732,6 +791,7 @@ describe("LeafScreen: the draft and the action bar", () => {
 describe("LeafScreen: editing a person", () => {
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.removeItem("vyom-leaf-draft");
     await db.profiles.clear();
     await db.settings.clear();
     await db.patris.clear();

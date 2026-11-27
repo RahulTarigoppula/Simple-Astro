@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Sheet } from "../../components/ui/Sheet";
-import { envelopeFileName, exportEnvelope, ImportError, importEnvelope } from "../../data/crypto";
+import { envelopeFileName, exportEnvelope, ImportError, type ImportErrorCode, importEnvelope } from "../../data/crypto";
 import { clearPatriCache, setMeta } from "../../data/repo";
 import { saveFile } from "../../platform/files";
 import { isNative } from "../../platform/native";
@@ -13,23 +13,44 @@ import { toast } from "../../state/ui";
 
 export type FileMode = "none" | "make" | "restore";
 
+const UNCHANGED = "Nothing on this phone was changed.";
+/** What to say when a file cannot be restored. Every failure happens before anything is replaced. */
+export const RESTORE_ERROR: Record<ImportErrorCode | "OTHER", string> = {
+  // a wrong passphrase and a file damaged on the way cannot be told apart: both fail the same check
+  BAD_PASSPHRASE: `That passphrase does not open this file. ${UNCHANGED} Check capital letters and spaces and try again. If you are sure of it, the file may have been damaged on the way: ask for it to be sent again.`,
+  EMPTY_PASSPHRASE: "Type the passphrase that was chosen on the other phone.",
+  NEWER_FORMAT: `This file was made by a newer Vyomaphala than the one on this phone. ${UNCHANGED} Update the app here, then restore again.`,
+  NOT_AN_ENVELOPE: `This is not a Vyomaphala backup file. ${UNCHANGED} Look for the file whose name ends in .chowki.`,
+  CORRUPT: `This backup file is damaged or incomplete. ${UNCHANGED} Ask for the file to be sent again, as a file and not as a picture or text.`,
+  OTHER: `The file could not be restored. ${UNCHANGED} Try once more; if it fails again, close the app, open it and restore again.`,
+};
+
 export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => void }) {
   const navigate = useNavigate();
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  // what went wrong stays in the sheet, beside the fields, until the person changes something
+  const [error, setError] = useState("");
 
   const close = () => {
     setPass("");
     setPass2("");
     setFile(null);
+    setError("");
     onClose();
+  };
+
+  const edit = <T,>(set: (v: T) => void, v: T) => {
+    set(v);
+    setError("");
   };
 
   const make = async () => {
     if (pass.length < 6 || pass !== pass2) return;
     setBusy(true);
+    setError("");
     try {
       const blob = await exportEnvelope(pass);
       await saveFile(blob, envelopeFileName(), "Vyomaphala encrypted backup");
@@ -41,8 +62,8 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
           : "The encrypted file is saved to your downloads. Send it to the other phone, and keep the passphrase.",
       );
       close();
-    } catch (e) {
-      toast(`Could not create the backup: ${e instanceof Error ? e.message : String(e)}`, "danger");
+    } catch {
+      setError("The file could not be made or saved. Nothing on this phone was changed. Check that there is free space, then try again.");
     } finally {
       setBusy(false);
     }
@@ -51,6 +72,7 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
   const restore = async () => {
     if (!file || !pass) return;
     setBusy(true);
+    setError("");
     try {
       const r = await importEnvelope(file, pass);
       clearPatriCache();
@@ -59,15 +81,7 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
       close();
       navigate("/circle");
     } catch (e) {
-      const code = e instanceof ImportError ? e.code : "";
-      toast(
-        code === "BAD_PASSPHRASE"
-          ? "That passphrase does not match this backup."
-          : code === "NEWER_FORMAT"
-            ? "This backup was made by a newer Vyomaphala. Update the app first."
-            : "This file is not a Vyomaphala backup.",
-        "danger",
-      );
+      setError(RESTORE_ERROR[e instanceof ImportError ? e.code : "OTHER"]);
     } finally {
       setBusy(false);
       setPass("");
@@ -90,7 +104,13 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
           </p>
           <label className="v-field">
             <span className="v-label">Passphrase (6+ characters)</span>
-            <input className="v-input" type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+            <input
+              className="v-input"
+              type="password"
+              autoComplete="new-password"
+              value={pass}
+              onChange={(e) => edit(setPass, e.target.value)}
+            />
           </label>
           <label className="v-field">
             <span className="v-label">Once more</span>
@@ -99,12 +119,17 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
               type="password"
               autoComplete="new-password"
               value={pass2}
-              onChange={(e) => setPass2(e.target.value)}
+              onChange={(e) => edit(setPass2, e.target.value)}
             />
           </label>
           {pass2 && pass !== pass2 ? (
             <p className="v-error" role="alert">
               The two passphrases differ.
+            </p>
+          ) : null}
+          {error ? (
+            <p className="v-error tr-sheet__err" role="alert">
+              {error}
             </p>
           ) : null}
           <div className="v-actions">
@@ -132,7 +157,7 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
               className="tr-file"
               type="file"
               accept=".chowki,application/octet-stream"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => edit(setFile, e.target.files?.[0] ?? null)}
             />
           </label>
           <label className="v-field">
@@ -142,9 +167,14 @@ export function FileSheets({ mode, onClose }: { mode: FileMode; onClose: () => v
               type="password"
               autoComplete="current-password"
               value={pass}
-              onChange={(e) => setPass(e.target.value)}
+              onChange={(e) => edit(setPass, e.target.value)}
             />
           </label>
+          {error ? (
+            <p className="v-error tr-sheet__err" role="alert">
+              {error}
+            </p>
+          ) : null}
           <div className="v-actions">
             <button type="submit" className="v-btn" disabled={busy || !file || !pass}>
               {busy ? "restoring…" : "Restore"}

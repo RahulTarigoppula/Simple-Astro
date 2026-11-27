@@ -102,7 +102,7 @@ describe("which months are named", () => {
     expect(whyLine(march, ms, false)).toBe(care);
     expect(whyLine({ ...march, lines: [care] }, ms, true)).toBeNull();
     expect(shortLine(sun)).toBe("Sun supports courage, siblings and short trips");
-    expect(shortLine(care)).toBe("Saturn asks for care with yourself, health and mood");
+    expect(shortLine(care)).toBe("Saturn asks for care with yourself, energy and mood");
   });
 });
 
@@ -215,10 +215,10 @@ describe("the slow planets", () => {
     if (!jup || !sat) throw new Error("no paths");
     expect(mainLegs(jup).map((l) => l.house)).toEqual([5, 6]);
     expect(slowWords(jup, ZONE)).toBe(
-      "Jupiter travels through your 5th house from your Moon (children, creativity and romance), then from January your 6th (health, work, rivals and debts).",
+      "Jupiter travels through your 5th house from your Moon (children, creativity and romance), then from January your 6th (daily work, effort and rivals).",
     );
     expect(slowShort(sat, ZONE)).toMatch(
-      /^Saturn: your 1st house from your Moon \(yourself, health and mood\), then the 2nd \(.+\) from \w+\.$/,
+      /^Saturn: your 1st house from your Moon \(yourself, energy and mood\), then the 2nd \(.+\) from \w+\.$/,
     );
     expect(slowTone(jup).text).toMatch(/^Tradition /);
     const still = slowPaths(11 as SignIdx, T0, T0 + 30 * DAY, DEFAULT_PRESET, at)[1];

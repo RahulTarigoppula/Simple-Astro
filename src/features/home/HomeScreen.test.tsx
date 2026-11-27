@@ -72,6 +72,9 @@ describe("Today, the home screen", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/, Rahul$/);
     expect(within(hero).getByRole("heading", { level: 2 })).toHaveTextContent(/^(Strong|Good|Mixed|Go gently)$/);
     expect(within(hero).getByRole("img")).toHaveAccessibleName(/day\. Support \d+ out of 100\./);
+    // the one-line reading sits under the picture, not on it, so it never meets the arc in any language
+    expect(hero.querySelector(".sky-hero__dial .sky-hero__score")).toHaveTextContent(/^\d+ of 100$/);
+    expect(hero.querySelector(".sky-hero__dial + .sky-hero__hint")?.textContent?.length).toBeGreaterThan(8);
     expect(within(hero).getByRole("link", { name: "See the full day" })).toHaveAttribute("href", `/forecast/${ID}`);
     expect(within(hero).getByRole("link", { name: "Week ahead" })).toHaveAttribute("href", `/forecast/${ID}?p=week`);
     // what to do with the day, in 12-hour times

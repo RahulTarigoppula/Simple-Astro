@@ -437,6 +437,14 @@
   max-width: 360px;
   margin-top: 6px;
 }
+/* why the last photo was not read: a soft panel inside the dark frame, said in words */
+.cap__state .cap__problem {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.1);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
 .cap__busy {
   position: absolute;
   inset: 0;

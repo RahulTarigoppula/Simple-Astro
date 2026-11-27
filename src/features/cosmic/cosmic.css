@@ -756,3 +756,19 @@
     letter-spacing: 0.04em;
   }
 }
+
+/* A narrow phone: the day and time go under the event's name, so long words keep a full line. */
+@media (max-width: 359px) {
+  .ev {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  .ev__when {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 2px 8px;
+    text-align: left;
+    white-space: normal;
+  }
+}

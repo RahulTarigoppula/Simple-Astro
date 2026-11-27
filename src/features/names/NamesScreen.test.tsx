@@ -26,6 +26,8 @@ function renderAt(path: string) {
 }
 
 const list = () => screen.findByRole("list", { name: /^Names that begin with/ }, { timeout: 8000 });
+/** The names in a list: the buttons that open a name (each also has a heart beside it). */
+const nameButtons = (el: HTMLElement) => within(el).getAllByRole("button", { name: (n) => !/shortlist$/.test(n) });
 
 beforeAll(() => {
   for (const m of ["showModal", "close"] as const) {
@@ -59,10 +61,10 @@ describe("Names for a baby", () => {
     expect(screen.getByRole("link", { name: "Add a person" })).toHaveAttribute("href", "/leaf/new");
 
     const names = await list();
-    expect(within(names).getAllByRole("button")).toHaveLength(24);
+    expect(nameButtons(names)).toHaveLength(24);
     expect(within(names).getByRole("button", { name: /^Mādhav/ })).toHaveTextContent("माधव");
     fireEvent.click(screen.getByRole("button", { name: /^Show all \d+ names$/ }));
-    expect(within(names).getAllByRole("button").length).toBeGreaterThan(60);
+    expect(nameButtons(names).length).toBeGreaterThan(60);
 
     // another quarter of the same star
     fireEvent.click(within(quarters).getByRole("radio", { name: /Quarter 3/ }));
@@ -74,7 +76,7 @@ describe("Names for a baby", () => {
     renderAt("/names?star=9&q=1");
     const names = await list();
     fireEvent.click(screen.getByRole("radio", { name: "Girl" }));
-    for (const b of within(names).getAllByRole("button")) expect(b.textContent).toMatch(/· girl/);
+    for (const b of nameButtons(names)) expect(b.textContent).toMatch(/· girl/);
     fireEvent.click(screen.getByRole("radio", { name: "All" }));
     const box = screen.getByRole("searchbox", { name: /Search the names/ });
     fireEvent.change(box, { target: { value: "jasmine" } });
@@ -109,6 +111,104 @@ describe("Names for a baby", () => {
     fireEvent.click(within(short).getByRole("button", { name: "Take Mādhav off the shortlist" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Your shortlist" })).toBeNull());
     expect(localStorage.getItem("vyom-names-any")).toBeNull();
+  });
+
+  it("keeps a name with one tap on its heart, without opening it", async () => {
+    renderAt("/names?star=9&q=1");
+    const names = await list();
+    const heart = within(names).getByRole("button", { name: "Add Mādhav to the shortlist" });
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(heart);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(localStorage.getItem("vyom-names-any")).toBe('["Mādhav"]');
+    expect(within(names).getByRole("button", { name: "Take Mādhav off the shortlist" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Your shortlist" })).toBeInTheDocument();
+    fireEvent.click(within(names).getByRole("button", { name: "Take Mādhav off the shortlist" }));
+    expect(localStorage.getItem("vyom-names-any")).toBeNull();
+  });
+
+  it("keeps names with a joined sound apart, behind a switch, and never calls the habit classical", async () => {
+    renderAt("/names?star=11&q=3");
+    const names = await list();
+    expect(within(names).queryByRole("button", { name: /^Pranav/ })).toBeNull();
+    const sw = screen.getByRole("switch", { name: /^Include the \d+ names that begin with a joined sound \(Pr\)$/ });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText(/The old table lists no joined sounds. A modern habit, not a classical rule/)).toHaveTextContent(
+      "Pranav with Pa. Not every astrologer agrees.",
+    );
+    expect(screen.queryByRole("list", { name: /joined sound/ })).toBeNull();
+
+    fireEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem("vyom-name-joined")).toBe("1");
+    const joined = screen.getByRole("list", { name: "Names with a joined sound, filed with Pa by a modern habit" });
+    expect(within(joined).getByRole("button", { name: /^Pranav/ })).toHaveTextContent("boy · opens Pr");
+    // still not in the list of the table's own sound
+    expect(within(names).queryByRole("button", { name: /^Pranav/ })).toBeNull();
+    // the filter applies to both
+    fireEvent.click(screen.getByRole("radio", { name: "Girl" }));
+    expect(within(joined).queryByRole("button", { name: /^Pranav/ })).toBeNull();
+    expect(within(joined).getByRole("button", { name: /^Prāchī/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+
+    fireEvent.click(within(joined).getByRole("button", { name: /^Pranav/ }));
+    const sheet = await screen.findByRole("dialog", { name: /Pranav/ });
+    expect(sheet).toHaveTextContent(
+      "Pr, a joined sound the old table does not list. By a modern habit (first consonant, next vowel) it goes with Pa: Uttara Phalgunī, quarter 3.",
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add to shortlist" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    const short = screen.getByRole("heading", { name: "Your shortlist" }).closest("section") as HTMLElement;
+    expect(within(short).getByRole("button", { name: /^Pranav/ })).toBeInTheDocument();
+
+    fireEvent.click(sw);
+    expect(localStorage.getItem("vyom-name-joined")).toBeNull();
+    expect(screen.queryByRole("list", { name: /joined sound/ })).toBeNull();
+  });
+
+  it("finds a joined-sound name by search even when it falls on no sound of the table", async () => {
+    renderAt("/names?star=9&q=1");
+    await list();
+    fireEvent.change(screen.getByRole("searchbox", { name: /Search the names/ }), { target: { value: "shruthi" } });
+    const other = screen.getByRole("heading", { level: 3, name: /under other sounds/ }).closest("section") as HTMLElement;
+    const b = within(other).getByRole("button", { name: /^Shruti/ });
+    expect(b).toHaveTextContent("opens Shr");
+    fireEvent.click(b);
+    const sheet = await screen.findByRole("dialog", { name: /Shruti/ });
+    expect(sheet).toHaveTextContent("it goes with Shu, which is not one of the table's 108 sounds.");
+  });
+
+  it("offers the joined names where the table's own sound begins no name", async () => {
+    renderAt("/names?star=4&q=2");
+    expect(await screen.findByText(/No name in everyday use begins with “Vo”/, undefined, { timeout: 8000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /^Include the 2 names that begin with a joined sound \(Vy\)$/ }));
+    const joined = screen.getByRole("list", { name: /filed with Vo by a modern habit/ });
+    expect(within(joined).getByRole("button", { name: /^Vyomesh/ })).toBeInTheDocument();
+  });
+
+  it("lists B names under the Va sounds, as a reading many almanacs follow and not as the table", async () => {
+    renderAt("/names?star=3&q=2");
+    const names = await list();
+    expect(within(names).queryByRole("button", { name: /^Bālāji/ })).toBeNull();
+    const also = screen.getByRole("heading", { level: 3, name: "Names that begin with Ba" }).closest("section") as HTMLElement;
+    expect(also).toHaveTextContent("Many almanacs read Va as Ba");
+    expect(also).toHaveTextContent("The table itself has only Va");
+    fireEvent.click(screen.getByRole("radio", { name: "Girl" }));
+    expect(within(also).queryByRole("button", { name: /^Bālāji/ })).toBeNull();
+    expect(within(also).getByRole("button", { name: /^Barkhā/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    fireEvent.click(within(also).getByRole("button", { name: /^Bālāji/ }));
+    const sheet = await screen.findByRole("dialog", { name: /Bālāji/ });
+    expect(sheet).toHaveTextContent("Ba. The old table has no Ba; many almanacs read its Va that way: Rohiṇī, quarter 2.");
+  });
+
+  it("finds a B name by search from any sound, and shows none under a sound without that reading", async () => {
+    renderAt("/names?star=9&q=1");
+    await list();
+    expect(screen.queryByRole("heading", { level: 3, name: /^Names that begin with B/ })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: /Search the names/ }), { target: { value: "bindu" } });
+    const other = screen.getByRole("heading", { level: 3, name: /under other sounds/ }).closest("section") as HTMLElement;
+    expect(within(other).getByRole("button", { name: /^Bindu/ })).toHaveTextContent("begins with Bi");
   });
 
   it("says so when no name begins with a sound, and offers the nearest by custom", async () => {

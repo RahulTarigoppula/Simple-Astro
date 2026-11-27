@@ -342,22 +342,41 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.nm-name__top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+/* a name and, in its lower corner beside the meaning, the heart that keeps it: one tap, no sheet */
+.nm-cell {
+  position: relative;
+}
+.nm-heart {
+  position: absolute;
+  right: -12px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.nm-heart.is-on {
+  color: var(--accent-text);
+}
+.nm-heart:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  .nm-heart:hover {
+    color: var(--accent-text);
+  }
 }
 .nm-name__n {
   min-width: 0;
   font: 540 1.1875rem / 1.25 var(--font-display);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
-}
-.nm-name__heart {
-  flex: none;
-  display: inline-grid;
-  color: var(--accent-text);
 }
 .nm-name__d {
   font-size: 0.875rem;
@@ -366,6 +385,7 @@
 }
 .nm-name__m {
   margin-top: 2px;
+  padding-right: 26px;
   font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--ink);
@@ -374,12 +394,81 @@
 .nm-more {
   margin-top: 12px;
 }
+
+/* names that open with a joined sound: a separate group, switched on by choice */
+.nm-joined {
+  margin-top: 18px;
+}
+.nm-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px 10px 12px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font: 550 0.9375rem / 1.35 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.nm-switch i {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 24px;
+  border-radius: 99px;
+  background: rgba(var(--tint), 0.22);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.nm-switch i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.nm-switch[aria-checked="true"] i {
+  background: var(--good);
+}
+.nm-switch[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+.nm-switch__eg {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.nm-switch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.nm-joined__why {
+  margin: 8px 4px 0;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
 .names .v-note {
   margin-top: 12px;
 }
-.nm-else {
+.nm-else,
+.nm-also {
   margin-top: 22px;
 }
+.nm-also .nm-joined__why {
+  margin-top: 4px;
+}
+.nm-also .nm-list {
+  margin-top: 10px;
+}
+.nm-also h3,
 .nm-else h3 {
   margin: 0 2px;
   font: 600 1rem / 1.3 var(--font-body);
@@ -470,12 +559,16 @@
 
 /* ── Small phones ─────────────────────────────────────────────────────── */
 @media (max-width: 359px) {
+  /* one column: two would break a long name in the middle beside its heart */
   .nm-list {
-    padding: 4px 14px;
-    column-gap: 14px;
+    padding: 4px 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .nm-name__n {
-    font-size: 1.0625rem;
+  .nm-list > li:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--card-edge);
+  }
+  .nm-name {
+    min-height: 72px;
   }
   .nm-quarters {
     gap: 6px;

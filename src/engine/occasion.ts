@@ -7,30 +7,41 @@
 //      the Sun's light, the ancestors' fortnight, a day with an eclipse seen from the place;
 //   3. every person involved, each counted from their own birth star and Moon sign.
 // A day a rule excludes never reads better than "Mixed" and is never offered as a date. Customs that
-// only some regions keep are noted on the day and marked as regional; they exclude nothing.
+// only some regions keep are noted on the day and marked as regional; they exclude nothing, but such
+// a day is never called Strong.
+// A wedding or a housewarming is often held in the evening, at night or before dawn, so for those two
+// the day is read from sunrise to the next sunrise, as the printed lists read it: the day is offered
+// when an accepted star and lunar day hold together, clear of the day's flaws, for two hours or more.
+// Compared with published 2027 lists in docs/VERIFICATION-LOG.md ("Occasion dates against almanacs").
 // Not weighed, and the screen says so: the rising sign of the chosen moment (lagna-śuddhi), the
 // direction of a journey (dik-śūla), the partners' charts beyond their Moon, a family's own custom.
 // Pure and deterministic: every function takes explicit instants and nothing reads the clock.
+import * as A from "astronomy-engine";
 import { TARA_NAMES } from "../data/tables/koota";
 import { NAKSHATRA_NAMES, VARA_NAMES } from "../data/tables/names";
-import { isCombust } from "./ephemeris";
+import { astroTime, isCombust } from "./ephemeris";
 import { skyEvents } from "./events";
 import { lunarMonthsBetween } from "./festivals";
 import { chandraBala, taraBala, transitsAt } from "./gochar";
-import { norm360 } from "./math";
+import { norm360, signedDelta } from "./math";
+import { angasAt } from "./panchang";
 import {
   type ActivityId,
   bestWindow,
   CANDRA_SET_ASIDE,
   type DaySky,
   daySkies,
+  isVishti,
   type PickTone,
   type PickWindow,
   pickTone,
   STAR_CLASS_NAME,
   type StarClass,
+  starClassOf,
   TARA_SET_ASIDE,
+  tithiGroupOf,
 } from "./pickday";
+import { observerOf } from "./sunrise";
 import type { Citation, EnginePreset, Patri, SignIdx } from "./types";
 
 const DAY = 86_400_000;
@@ -166,12 +177,13 @@ const TITHI_WEAK: Record<OccasionId, readonly number[]> = {
 
 /**
  * Weekday fit, index 0 = Sunday: 1 favoured, between 0 and 1 accepted, 0 middling, −1 against,
- * null = the weekday is excluded for the occasion (Tuesday for a wedding; Sunday and Tuesday for
- * entering a home).
+ * null = the weekday is excluded for the occasion (Sunday and Tuesday for entering a home).
+ * Tuesday counts against a wedding day without excluding it: the manuals do not choose it, but the
+ * printed wedding lists keep Tuesdays (all three 2027 lists compared in the verification log do).
  */
 export const WEEKDAY_FIT: Record<OccasionId, ReadonlyArray<number | null>> = {
   //        Sun   Mon Tue   Wed Thu Fri Sat
-  wedding: [0.25, 1, null, 1, 1, 1, 0.25],
+  wedding: [0.25, 1, -1, 1, 1, 1, 0.25],
   house: [null, 1, null, 1, 1, 1, 0],
   vehicle: [0, 1, -1, 1, 1, 1, -1],
   naming: [0, 1, -1, 1, 1, 1, -1],
@@ -222,11 +234,124 @@ export interface OccasionSky extends DaySky {
   adhika: boolean;
   /** Moon − Sun angle at noon (0 new, 180 full), for a true picture of the Moon. */
   elongation: number;
-  /** Jupiter / Venus within the combustion orb of the Sun at noon (11°; Venus 10°, 8° when retrograde). */
+  /** Jupiter within 11° of the Sun at noon. */
   guruAsta: boolean;
+  /** Venus rising or setting within 8° of time (32 minutes) of the Sun at the place: see `venusHidden`. */
   shukraAsta: boolean;
   /** An eclipse that can be seen from the place on this civil day (penumbral ones are not counted). */
   eclipse: "solar" | "lunar" | null;
+  /**
+   * The stretches from this day's sunrise to the next, in each of which the star, the lunar day, the
+   * Moon's sign and the flaws of the moment stay the same. Absent on a hand-made sky: the day is then
+   * read at noon only.
+   */
+  parts?: DayPart[];
+}
+
+/** One stretch of a day (sunrise to the next sunrise) with nothing changing in it. */
+export interface DayPart {
+  fromMs: number;
+  toMs: number;
+  /** 0..26. */
+  star: number;
+  /** 1..30. */
+  tithi: number;
+  tithiName: string;
+  moonSign: SignIdx;
+  /** Vyatīpāta or Vaidhṛti in force, else null. */
+  badYoga: string | null;
+  /** Viṣṭi karaṇa (Bhadrā) in force. */
+  vishti: boolean;
+}
+
+const HOUR = 3_600_000;
+const BAD_YOGA: readonly number[] = [17, 27];
+
+/** The stretches of [fromMs, toMs] over which star, lunar day, Moon sign, bad yoga and Viṣṭi do not change. */
+export function dayParts(fromMs: number, toMs: number, preset: EnginePreset): DayPart[] {
+  if (!(toMs > fromMs)) return [];
+  type Read = Omit<DayPart, "fromMs" | "toMs"> & { key: string };
+  const read = (ms: number): Read => {
+    const a = angasAt(ms, preset.ayanamsa);
+    const moonSign = (Math.floor(norm360(a.moonSid) / 30) % 12) as SignIdx;
+    const badYoga = BAD_YOGA.includes(a.yoga.index) ? a.yoga.name : null;
+    const vishti = isVishti(a.karana.index);
+    return {
+      star: a.nakshatra.index,
+      tithi: a.tithi.index,
+      tithiName: a.tithi.name,
+      moonSign,
+      badYoga,
+      vishti,
+      key: `${a.nakshatra.index}|${a.tithi.index}|${moonSign}|${badYoga ?? ""}|${vishti ? 1 : 0}`,
+    };
+  };
+  const out: DayPart[] = [];
+  const push = (r: Read, from: number, to: number) => {
+    const { key: _key, ...rest } = r;
+    out.push({ fromMs: from, toMs: to, ...rest });
+  };
+  // Nothing here lasts under several hours (a karaṇa, the shortest, is about ten), so reading
+  // every three hours misses no change; each change is then closed in on to under a minute. Two changes
+  // inside one step are walked one after the other.
+  let cur = read(fromMs);
+  let start = fromMs;
+  for (let t = fromMs; t < toMs; ) {
+    const next = Math.min(t + 3 * HOUR, toMs);
+    let r = read(next);
+    let lo = t;
+    while (r.key !== cur.key) {
+      let a = lo;
+      let b = next;
+      let rb = r;
+      while (b - a > 45_000) {
+        const mid = (a + b) / 2;
+        const rm = read(mid);
+        if (rm.key === cur.key) a = mid;
+        else {
+          b = mid;
+          rb = rm;
+        }
+      }
+      push(cur, start, b);
+      cur = rb;
+      start = b;
+      lo = b;
+      r = read(next);
+    }
+    t = next;
+  }
+  push(cur, start, toMs);
+  return out;
+}
+
+/** Venus is taken as hidden while it rises or sets within this many degrees of time of the Sun (4 minutes each). */
+export const VENUS_HIDDEN_DEG = 8;
+
+/**
+ * Whether Venus is lost in the Sun's light at a place (Śukra asta). The siddhāntas define this by
+ * kālāṁśa, degrees of time: how long before the Sun Venus rises as a morning star, or how long after
+ * it Venus sets as an evening star. Under 8° (32 minutes) it is taken as hidden. Read this way, and
+ * not as a plain distance along the zodiac, the days agree with the printed almanacs to within about
+ * a week at both ends (three periods compared, 2025 to 2027; see the verification log).
+ */
+export function venusHidden(ms: number, place: { lat: number; lon: number }): boolean {
+  const t = astroTime(ms);
+  const obs = observerOf(place);
+  const sun = A.Equator(A.Body.Sun, t, obs, true, true);
+  const ven = A.Equator(A.Body.Venus, t, obs, true, true);
+  const sunLon = A.Ecliptic(A.GeoVector(A.Body.Sun, t, true)).elon;
+  const venLon = A.Ecliptic(A.GeoVector(A.Body.Venus, t, true)).elon;
+  const ahead = signedDelta(sunLon, venLon); // > 0: east of the Sun, an evening star
+  if (Math.abs(ahead) > 30) return false;
+  const rad = Math.PI / 180;
+  // half the arc a body spends above the horizon, in degrees of hour angle
+  const semi = (dec: number) => Math.acos(Math.max(-1, Math.min(1, -Math.tan(place.lat * rad) * Math.tan(dec * rad)))) / rad;
+  const gap =
+    ahead >= 0
+      ? signedDelta(sun.ra * 15 + semi(sun.dec), ven.ra * 15 + semi(ven.dec)) // sets this long after the Sun
+      : signedDelta(ven.ra * 15 - semi(ven.dec), sun.ra * 15 - semi(sun.dec)); // rises this long before the Sun
+  return gap < VENUS_HIDDEN_DEG;
 }
 
 /** The ancestors' fortnight: the dark half of amānta Bhādrapada. */
@@ -275,8 +400,9 @@ export function occasionSkies(
       adhika: month ? month.adhika : false,
       elongation: norm360(t.MO.lonSidereal - t.SU.lonSidereal),
       guruAsta: isCombust("JU", t.JU.lonSidereal, t.SU.lonSidereal, t.JU.retrograde),
-      shukraAsta: isCombust("VE", t.VE.lonSidereal, t.SU.lonSidereal, t.VE.retrograde),
+      shukraAsta: venusHidden(sky.noonMs, place),
       eclipse: ecl ? ecl.kind : null,
+      parts: dayParts(sky.sunriseMs, sky.nextSunriseMs, preset),
     };
   });
 }
@@ -376,15 +502,26 @@ export interface OccasionDay {
   regional: boolean;
   /** How the day stands for each person involved, in the order given. */
   people: PersonStand[];
-  /** The best stretch of daylight inside the day, when there is one. */
+  /** The best stretch of daylight inside the day, when there is one (and, where `hold` is given, inside it). */
   window: PickWindow | null;
+  /**
+   * For a wedding or a housewarming: the stretch, between this day's sunrise and the next, in which
+   * the star and lunar day the verdict rests on hold together. Null where the day is read at noon.
+   */
+  hold: { startMs: number; endMs: number } | null;
+  /** The sky the verdict rests on: for a day with a `hold`, the star, lunar day and Moon sign of that stretch. */
   sky: OccasionSky;
 }
+
+/** The occasions read from sunrise to the next sunrise, because they are often held in the evening, at night or before dawn. */
+export const WHOLE_DAY: readonly OccasionId[] = ["wedding", "house"];
+/** The shortest stretch a whole-day occasion is offered for. */
+export const MIN_HOLD_MS = 2 * HOUR;
 
 /** Share of each factor in the score, as in the day picker. Without people the first three are re-weighed to one. */
 const WEIGHT = { star: 0.3, tithi: 0.22, weekday: 0.18, tara: 0.15, candra: 0.15 } as const;
 const FLAW = { yoga: 0.12, vishtiNoon: 0.12, vishtiPart: 0.05, period: 0.15, eclipse: 0.15, regional: 0.06 } as const;
-/** An excluded day reads "Mixed" at best; a day set aside for one of the people, under a middling star, or on a lunar day or weekday that counts against it, reads "Good" at best. */
+/** An excluded day reads "Mixed" at best; a day set aside for one of the people, under a middling star, on a lunar day or weekday that counts against it, or inside a regional custom, reads "Good" at best. */
 export const EXCLUDED_CAP = 0.49;
 export const PERSON_CAP = 0.64;
 
@@ -440,8 +577,43 @@ export function tithiFit(occasion: OccasionId, tithiIndex: number): number | nul
   return 0;
 }
 
-/** Weigh one day for one occasion and the people it concerns (none = for anyone). */
+/**
+ * Weigh one day for one occasion and the people it concerns (none = for anyone). A wedding or a
+ * housewarming is read over the whole day and night: of the stretches of at least two hours in which
+ * nothing excludes the day, the best is taken (the longer of two equals), and the verdict, the
+ * people's counts and `hold` all refer to it. Every other occasion, and a day with no such stretch,
+ * is read at noon.
+ */
 export function weighOccasion(sky: OccasionSky, occasionId: OccasionId, people: readonly OccasionPerson[]): OccasionDay {
+  const noon = weighAt(sky, occasionId, people);
+  if (!sky.parts?.length || !WHOLE_DAY.includes(occasionId)) return noon;
+  let best: OccasionDay | null = null;
+  let bestLen = 0;
+  for (const p of sky.parts) {
+    const len = p.toMs - p.fromMs;
+    if (len < MIN_HOLD_MS) continue;
+    const at: OccasionSky = {
+      ...sky,
+      star: { index: p.star, name: NAKSHATRA_NAMES[p.star] ?? "", cls: starClassOf(p.star) },
+      tithi: { index: p.tithi, name: p.tithiName, group: tithiGroupOf(p.tithi), newMoon: p.tithi === 30 },
+      moonSign: p.moonSign,
+      badYoga: p.badYoga,
+      vishti: p.vishti ? "noon" : null,
+    };
+    const d = weighAt(at, occasionId, people);
+    if (d.excluded.length) continue;
+    const step = rankStep(d.score) - (best ? rankStep(best.score) : -1);
+    if (step > 0 || (step === 0 && len > bestLen)) {
+      const w = d.window && d.window.startMs >= p.fromMs && d.window.endMs <= p.toMs ? d.window : null;
+      best = { ...d, window: w, hold: { startMs: p.fromMs, endMs: p.toMs } };
+      bestLen = len;
+    }
+  }
+  return best ?? noon;
+}
+
+/** One reading of a day: the star, lunar day and Moon sign as `sky` gives them. */
+function weighAt(sky: OccasionSky, occasionId: OccasionId, people: readonly OccasionPerson[]): OccasionDay {
   const occ = occasionOf(occasionId);
   type Item = { reason: OccasionReason; side: "for" | "against"; weight: number };
   const items: Item[] = [];
@@ -532,7 +704,10 @@ export function weighOccasion(sky: OccasionSky, occasionId: OccasionId, people: 
   } else if (wf < 0) {
     add("against", WEIGHT.weekday * -wf, {
       factor: "weekday",
-      text: `${wd} is a weekday tradition does not choose for ${occ.phrase}.`,
+      text:
+        occasionId === "wedding"
+          ? `${wd} is a weekday the manuals do not choose for a wedding, though printed lists keep it.`
+          : `${wd} is a weekday tradition does not choose for ${occ.phrase}.`,
       term: VARA_NAMES[sky.weekday],
     });
   }
@@ -653,7 +828,7 @@ export function weighOccasion(sky: OccasionSky, occasionId: OccasionId, people: 
     shukra: {
       on: sky.shukraAsta,
       text: "Venus is too close to the Sun to be seen; tradition waits for it to reappear.",
-      term: "Śukra asta (within about 10° of the Sun)",
+      term: "Śukra asta (rising or setting within about half an hour of the Sun)",
     },
     pitri: {
       on: inPitriPaksha(sky),
@@ -695,8 +870,9 @@ export function weighOccasion(sky: OccasionSky, occasionId: OccasionId, people: 
 
   score = clamp01(score);
   if (excluded.length) score = Math.min(score, EXCLUDED_CAP);
-  // Strong needs a star the occasion favours and nothing counted against the lunar day or the weekday
-  else if (personAside || (sf ?? 0) <= 0 || (tf ?? 0) < 0 || (wf ?? 0) < 0) score = Math.min(score, PERSON_CAP);
+  // Strong needs a star the occasion favours, nothing counted against the lunar day or the weekday,
+  // and a day every region's almanac keeps open
+  else if (personAside || regional || (sf ?? 0) <= 0 || (tf ?? 0) < 0 || (wf ?? 0) < 0) score = Math.min(score, PERSON_CAP);
   const side = (s: "for" | "against") =>
     items
       .filter((i) => i.side === s)
@@ -716,6 +892,7 @@ export function weighOccasion(sky: OccasionSky, occasionId: OccasionId, people: 
     regional,
     people: stands,
     window: bestWindow(sky, occ.activity),
+    hold: null,
     sky,
   };
 }
@@ -803,7 +980,7 @@ const PERIOD_RULE: Record<PeriodId, RuleLine> = {
   },
   shukra: {
     head: "Venus out of sight.",
-    text: "While Venus is within about 10° of the Sun (8° when moving backwards), tradition waits. Almanacs may differ by a day or two.",
+    text: "While Venus rises or sets within about half an hour of the Sun where you are and cannot be seen, tradition waits. Almanacs reckon the exact days from visibility in their own ways and may differ by up to a week at either end.",
     term: "Śukra asta",
     kind: "classical",
   },
@@ -817,13 +994,13 @@ const PERIOD_RULE: Record<PeriodId, RuleLine> = {
 const REGIONAL_RULE: Record<RegionalId, RuleLine> = {
   chaturmasa: {
     head: "The four months.",
-    text: "From the bright 11th of Āṣāḍha to the bright 11th of Kārttika many northern and western families hold no weddings or housewarmings; many southern almanacs do. Such days are marked, not removed.",
+    text: "From the bright 11th of Āṣāḍha to the bright 11th of Kārttika many northern and western families hold no weddings or housewarmings; many southern almanacs do. Such days are marked, not removed, and are never called Strong.",
     term: "Cāturmāsa (Hariśayana)",
     kind: "regional",
   },
   mina: {
     head: "The Sun in Pisces.",
-    text: "About mid-March to mid-April is kept free in northern almanacs. Such days are marked, not removed.",
+    text: "About mid-March to mid-April is kept free in northern almanacs. Such days are marked, not removed, and are never called Strong.",
     term: "Mīna-māsa (Kharmāsa)",
     kind: "regional",
   },
@@ -843,6 +1020,13 @@ const COMMON_RULES: readonly RuleLine[] = [
   },
 ];
 
+const WHOLE_DAY_RULE: RuleLine = {
+  head: "The whole day and night.",
+  text: "These ceremonies are often held in the evening, at night or before dawn, so the day is read from its sunrise to the next, as printed lists read it. A date is offered when an accepted star and lunar day hold together, clear of the flaws below, for two hours or more; each date says when. The stretch may run past midnight into the next calendar date.",
+  term: "Sūryodaya to sūryodaya",
+  kind: "convention",
+};
+
 const OWN_RULES: Record<OccasionId, readonly RuleLine[]> = {
   wedding: [
     {
@@ -853,16 +1037,17 @@ const OWN_RULES: Record<OccasionId, readonly RuleLine[]> = {
     },
     {
       head: "The lunar day.",
-      text: `The 2nd, 3rd, 5th, 7th, 10th, 11th, 12th and 13th are favoured. ${TITHI_COMMON} By common convention the dark half counts in full only to its 10th day.`,
+      text: `The 2nd, 3rd, 5th, 7th, 10th, 11th, 12th and 13th are favoured. ${TITHI_COMMON} Some printed lists keep the 4th, 9th and 14th; here they follow the manuals and are left out. By common convention the dark half counts in full only to its 10th day.`,
       term: "Tithi",
       kind: "classical",
     },
     {
       head: "The weekday.",
-      text: `${DAYS_GENTLE}; Saturday and Sunday are accepted as middling; Tuesday is left out.`,
+      text: `${DAYS_GENTLE}; Saturday and Sunday are accepted as middling. Tuesday counts against the day: the manuals do not choose it, printed lists keep it, so it is shown but never as Strong.`,
       term: "Vāra",
       kind: "classical",
     },
+    WHOLE_DAY_RULE,
   ],
   house: [
     {
@@ -883,6 +1068,7 @@ const OWN_RULES: Record<OccasionId, readonly RuleLine[]> = {
       term: "Vāra",
       kind: "classical",
     },
+    WHOLE_DAY_RULE,
   ],
   vehicle: [
     {

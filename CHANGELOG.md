@@ -1,5 +1,57 @@
 # Changelog
 
+## 5.1.0 (2026-11-27)
+
+No big new feature. Rahul asked whether 5.0 was the best it could be; this release is the answer: eight reviews of the whole app (looks, ease of use, stability, speed, correctness), each from real screenshots or measurements, and the fixes they led to.
+
+### Results that were wrong and are now right
+- **Wedding and housewarming dates.** Compared with Drik Panchang's 96 wedding dates for 2027 (New Delhi), the engine offered 34; it now offers 78. A day was read only at noon, so stars that begin in the evening were missed: these two occasions are now read sunrise to next sunrise, and the card says when the star and lunar day hold. Tuesdays are no longer excluded (they count against the day). Venus out of sight is found from its rising and setting, not a fixed distance (19 Jul to 16 Sep 2027; Drik prints 21 Jul to 9 Sep). The 4th, 9th and 14th lunar days stay excluded and the screen says so. Details in `docs/VERIFICATION-LOG.md`.
+- **Tamil ten-fold match:** the Dina rule followed the wrong list; corrected. Gana, Strī-dīrgha and Vaśya now say that schools differ.
+- **A birth time could be minutes off** for a few old time zones (found at Apia, 1911). Fixed.
+- **Near the polar circle** a day could come out with no length, leaving every slot empty. Fixed.
+- **Sāḍe Sātī** was described in three vocabularies on three screens; now first, middle and last part everywhere.
+- **Without a birth time** Ask never says "Strong", and the timeline says its chapter is likely, not certain.
+
+### Safer
+- A damaged backup with nothing in it could erase everything and report success. It is now refused and nothing is touched; a full device and a damaged file each get their own message.
+- A saved person with a missing field vanished from every list, and a garbled one could crash screens. People are now mended when the database opens; anything unreadable is set aside, not lost.
+- A screen whose file fails to load (after an update, or offline) showed an empty page. It now shows a plain message and reloads once by itself. A last-resort error screen surrounds the whole app.
+- Deleting a person also removes what was kept about them outside the database.
+- Two thousand random births (1900 to 2100, every latitude, odd time zones) now run through every engine in the tests.
+
+### Easier
+- **Add a person:** a half-filled form survives closing the app. The keyboard's Search key works on the place step.
+- **All tools:** one calm list per group on a phone (it was tall tiles with cut-off text), seven groups of at most four.
+- **Guide:** "Start here" with three steps, then the same groups as All tools (it was a list of seventeen).
+- **Ask:** tapping a question no longer throws the screen to the top; it opens much sooner on a repeat visit.
+- **Names:** one-tap favourites; 197 names that begin with a joined sound (Krishna, Priya) behind a labelled switch, and 47 names in B under the Va sounds, each with a line saying it is a modern habit or an almanac reading, not the old table. Nine meanings corrected, two names removed.
+- **Occasion:** the reason and the time sit under the date at the top.
+- **Palm:** "Use a photo I already have" from the start; every failure explains itself.
+- **Move to another phone:** every failure has its own message inside the sheet; very long names no longer make an unreadable code.
+- **Explore:** Back returns to where you came from; a link to the whole list.
+- **Find:** "language", "dark mode", "text size", "when will I get married" and a dozen more now find the right screen.
+- **Settings:** rows say what they do ("Vibration", what "Where you are now" is for).
+- Dosha and What is changing have a Back button. Six new glossary words (Manglik, Kāla Sarpa, combustion, Varṣaphala, Munthā, rectification).
+
+### Looks
+- Telugu, Hindi and Tamil: titles and rows no longer overflow at 320 px or on Festivals; the Home hint no longer runs over the arc.
+- Festivals at night opened on 500 px of empty sky. Fixed.
+- 320 px phones: fixes on Home, the almanac, Life chapters, Settings, Names, Occasion, Explore, the birth-time check and the top bar.
+- Printed reports no longer come out with black margins from the dark theme.
+
+### Faster
+- First open of Today on a slowed phone profile: the day's answer in 0.63 s (was 1.14 s); blocking time 144 ms (was 324 ms). Fonts and Home's code now download alongside the app, and the offline copy waits until the first screen is up.
+- Pressing or resting on any link starts fetching its screen.
+- Date formatting is built once, not per row (it was 0.3 to 0.4 s of opening Festivals).
+- The offline copy is 0.17 MB smaller (unused font alphabets dropped).
+
+### Wording
+- Forecast themes no longer mention health or debts, and nothing "promises".
+
+### Not changed, on purpose
+- The yearly chart still names no year lord.
+- The place list (1.8 MB) is still part of the offline copy, so place search works without a connection.
+
 ## 5.0.0 (2026-11-27)
 
 4.x made the app broad, quick and pleasant. 5.0 aims it at one thing: being a real alternative to paying an astrologer by the minute. It answers the questions people actually ask, on the device, free, with the reasons shown, with nothing to sell and nothing to fear. Existing engine results are unchanged.

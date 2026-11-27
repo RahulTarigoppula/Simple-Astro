@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { NAME_SOUNDS, nameSounds } from "../engine/namesounds";
+import { ALSO_READ_AS, NAME_SOUNDS, nameSounds } from "../engine/namesounds";
 import { BANNED_WORDS } from "../test/banned-words";
-import { ALL_NAMES, FEW, foldName, NAMES_BY_SOUND, namesFor, nearestSounds, ORIGIN_LABEL, plainOf, searchNames, soundOf } from "./names";
+import {
+  ALL_NAMES,
+  alsoReadFor,
+  B_NAMES,
+  FEW,
+  foldName,
+  JOINED_NAMES,
+  joinedFor,
+  NAMES_BY_SOUND,
+  namesFor,
+  nearestSounds,
+  ORIGIN_LABEL,
+  openingOf,
+  plainOf,
+  searchNames,
+  soundOf,
+} from "./names";
 
 const SOUNDS = new Set(NAME_SOUNDS.flat());
 
@@ -128,6 +144,119 @@ describe("the list of names", () => {
   it("says nothing the app never says", () => {
     const text = ALL_NAMES.map((n) => n.meaning).join(" ");
     for (const w of BANNED_WORDS) expect(text).not.toMatch(w);
+  });
+});
+
+describe("names that open with a joined sound", () => {
+  it("files by the first consonant and the vowel after the cluster, and says what the cluster is", () => {
+    expect(openingOf("Kṛshṇa")).toEqual({ sound: "Ki", joined: "Kr" });
+    expect(openingOf("Priyā")).toEqual({ sound: "Pi", joined: "Pr" });
+    expect(openingOf("Pranav")).toEqual({ sound: "Pa", joined: "Pr" });
+    expect(openingOf("Swāti")).toEqual({ sound: "Sa", joined: "Sw" });
+    expect(openingOf("Shyām")).toEqual({ sound: "Sha", joined: "Shy" });
+    expect(openingOf("Shruti")).toEqual({ sound: "Shu", joined: "Shr" });
+    expect(openingOf("Shreyā")).toEqual({ sound: "She", joined: "Shr" });
+    expect(openingOf("Dhruv")).toEqual({ sound: "Dhu", joined: "Dhr" });
+    expect(openingOf("Draupadī")).toEqual({ sound: "Do", joined: "Dr" });
+    expect(openingOf("Kshamā")).toEqual({ sound: "Ka", joined: "Ksh" });
+    expect(openingOf("Tṛshā")).toEqual({ sound: "Ti", joined: "Tr" });
+    expect(openingOf("Jyoti")).toEqual({ sound: "Jo", joined: "Jy" });
+  });
+
+  it("leaves a plain opening alone: an aspirate or sh, ch, chh is one sound, not two", () => {
+    for (const n of ["Shankar", "Chhāyā", "Chandra", "Dharma", "Bharat", "Khushī", "Ghanashyām", "Phālgun", "Jhalak", "Āditya", "Ṛshi"]) {
+      expect(openingOf(n), n).toEqual({ sound: soundOf(n), joined: "" });
+    }
+    // every name of the old list has a plain opening
+    for (const n of ALL_NAMES) expect(openingOf(n.name).joined, n.name).toBe("");
+  });
+
+  it("is a separate list: well-loved names, each marked as joined, none of them in the old list", () => {
+    expect(JOINED_NAMES.length).toBeGreaterThan(150);
+    const plain = new Set(JOINED_NAMES.map((n) => n.plain));
+    for (const p of ["Krishna", "Priya", "Shruti", "Shreya", "Dhruv", "Pranav", "Trisha", "Swati", "Jyoti", "Sneha", "Shyam", "Prakash"]) {
+      expect(plain.has(p), p).toBe(true);
+    }
+    const old = new Set(ALL_NAMES.flatMap((n) => [n.name, n.deva]));
+    const seen = new Set<string>();
+    for (const n of JOINED_NAMES) {
+      expect(n.joined, n.name).toBeTruthy();
+      expect(openingOf(n.name), n.name).toEqual({ sound: n.sound, joined: n.joined });
+      expect(old.has(n.name) || old.has(n.deva), n.name).toBe(false);
+      expect(seen.has(n.name) || seen.has(n.deva), n.name).toBe(false);
+      seen.add(n.name).add(n.deva);
+    }
+    for (const n of ALL_NAMES) expect(n.joined, n.name).toBeUndefined();
+  });
+
+  it("is written with the same care as the old list", () => {
+    for (const n of JOINED_NAMES) {
+      expect(n.plain, n.name).toMatch(/^[A-Z][a-z]+$/);
+      expect(n.plain.charAt(0), n.name).toBe(plainOf(n.name).charAt(0));
+      expect(Math.abs(n.plain.length - plainOf(n.name).length), n.name).toBeLessThanOrEqual(2);
+      expect(n.deva, n.name).toMatch(/^[ऀ-ॿ]+$/);
+      expect(["girl", "boy", "either"], n.name).toContain(n.gender);
+      expect(Object.keys(ORIGIN_LABEL), n.name).toContain(n.origin);
+      expect(n.meaning.length, n.name).toBeGreaterThan(2);
+      expect(n.meaning.length, n.name).toBeLessThanOrEqual(64);
+      expect(n.meaning, n.name).not.toMatch(/[.!?]$/);
+      expect(n.name, n.name).toMatch(/^\p{Lu}[\p{L}\p{M}]+$/u);
+    }
+    const off = JOINED_NAMES.filter((n) => bonesOfDeva(n.deva) !== bonesOfLatin(n.name)).map(
+      (n) => `${n.name} ${n.deva}: ${bonesOfLatin(n.name)} / ${bonesOfDeva(n.deva)}`,
+    );
+    expect(off).toEqual([]);
+    const text = JOINED_NAMES.map((n) => n.meaning).join(" ");
+    for (const w of BANNED_WORDS) expect(text).not.toMatch(w);
+  });
+
+  it("offers them by table sound, and knows some fall on no sound of the table", () => {
+    expect(joinedFor("Ki").map((n) => n.plain)).toEqual(expect.arrayContaining(["Krishna", "Kriti", "Kshitij"]));
+    expect(joinedFor("Pa").map((n) => n.plain)).toEqual(expect.arrayContaining(["Pranav", "Prakash", "Prachi"]));
+    expect(joinedFor("Sha").map((n) => n.plain)).toEqual(expect.arrayContaining(["Shraddha", "Shyam", "Shyamala"]));
+    expect(joinedFor("Vo").map((n) => n.plain)).toEqual(["Vyom", "Vyomesh"]);
+    expect(joinedFor("Nga")).toEqual([]);
+    // Shruti, Shreya, Dhruv and Jyoti reduce to sounds the table does not have: found by search only
+    for (const p of ["Shruti", "Shreya", "Dhruv", "Jyoti"]) {
+      const n = JOINED_NAMES.find((x) => x.plain === p);
+      expect(n && SOUNDS.has(n.sound), p).toBe(false);
+    }
+    expect(searchNames(JOINED_NAMES, "shruthi").map((n) => n.plain)).toContain("Shruti");
+  });
+});
+
+describe("names that begin with B, under the Va sounds many almanacs read as Ba", () => {
+  it("files each under the Va sound of the same vowel and says how it really begins", () => {
+    expect(B_NAMES.length).toBeGreaterThan(40);
+    const taken = new Set([...ALL_NAMES, ...JOINED_NAMES].flatMap((n) => [n.name, n.deva]));
+    const seen = new Set<string>();
+    for (const n of B_NAMES) {
+      expect(n.readAs, n.name).toBe(soundOf(n.name));
+      expect(ALSO_READ_AS[n.sound], n.name).toBe(n.readAs);
+      expect(openingOf(n.name).joined, n.name).toBe("");
+      expect(n.joined, n.name).toBeUndefined();
+      expect(taken.has(n.name) || taken.has(n.deva) || seen.has(n.name) || seen.has(n.deva), n.name).toBe(false);
+      seen.add(n.name).add(n.deva);
+      expect(n.plain, n.name).toMatch(/^B[a-z]+$/);
+      expect(n.deva, n.name).toMatch(/^ब[ऀ-ॿ]+$/);
+      expect(n.meaning.length, n.name).toBeGreaterThan(2);
+      expect(n.meaning.length, n.name).toBeLessThanOrEqual(64);
+      expect(n.meaning, n.name).not.toMatch(/[.!?]$/);
+      expect(Object.keys(ORIGIN_LABEL), n.name).toContain(n.origin);
+      expect(bonesOfDeva(n.deva), n.name).toBe(bonesOfLatin(n.name));
+    }
+    for (const w of BANNED_WORDS) expect(B_NAMES.map((n) => n.meaning).join(" ")).not.toMatch(w);
+    for (const n of ALL_NAMES) expect(n.readAs, n.name).toBeUndefined();
+  });
+
+  it("offers them by the table's sound, and only for the five Va sounds", () => {
+    expect(alsoReadFor("Va").map((n) => n.plain)).toEqual(expect.arrayContaining(["Balaji", "Balaram", "Bala"]));
+    expect(alsoReadFor("Vi").map((n) => n.plain)).toEqual(expect.arrayContaining(["Bindu", "Bimal"]));
+    expect(alsoReadFor("Vu").map((n) => n.plain)).toEqual(expect.arrayContaining(["Buddha", "Bulbul"]));
+    expect(alsoReadFor("Ve").map((n) => n.plain)).toContain("Bela");
+    expect(alsoReadFor("Vo").map((n) => n.plain)).toContain("Bodhi");
+    expect(alsoReadFor("Ka")).toEqual([]);
+    expect(searchNames(B_NAMES, "balaji").map((n) => n.plain)).toEqual(["Balaji"]);
   });
 });
 

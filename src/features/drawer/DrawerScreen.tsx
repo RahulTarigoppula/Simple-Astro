@@ -274,13 +274,17 @@ export default function DrawerScreen() {
       toast(`Backup restored: ${r.counts.profiles} ${r.counts.profiles === 1 ? "person" : "people"} restored.`);
       setMode("none");
     } catch (e) {
-      const code = e instanceof ImportError ? e.code : "";
+      const code = e instanceof ImportError ? e.code : e instanceof Error && e.name === "StorageError" ? "STORAGE" : "";
       toast(
         code === "BAD_PASSPHRASE"
-          ? "That passphrase does not match this backup."
+          ? "That passphrase does not match this backup. Nothing was changed."
           : code === "NEWER_FORMAT"
             ? "This backup was made by a newer Vyomaphala. Update the app first."
-            : "This file is not a Vyomaphala backup.",
+            : code === "CORRUPT"
+              ? "This backup is damaged or incomplete. Nothing was changed."
+              : code === "STORAGE"
+                ? "This device has no room to restore the backup. Free some space and try again."
+                : "This file is not a Vyomaphala backup.",
         "danger",
       );
     } finally {
@@ -299,7 +303,7 @@ export default function DrawerScreen() {
       `${base}mediapipe/vision_wasm_nosimd_internal.js`,
     ];
     let bytes = 0;
-    setWarm("warming…");
+    setWarm("Starting…");
     try {
       for (const u of urls) {
         const r = await fetch(u);
@@ -363,6 +367,7 @@ export default function DrawerScreen() {
         <li>
           <Radio
             label="Chart style"
+            help="The diamond or the square drawing. Telugu and Tamil people always get the square one."
             value={settings.chartStyle}
             options={[
               ["north", "North Indian"],
@@ -379,7 +384,7 @@ export default function DrawerScreen() {
           <Toggle label="Sound" help="Soft sounds when you tap and save." on={settings.sound} onChange={(v) => set({ sound: v })} />
         </li>
         <li>
-          <Toggle label="Haptics" help="A small buzz on taps." on={settings.haptics} onChange={(v) => set({ haptics: v })} />
+          <Toggle label="Vibration" help="A small buzz when you tap." on={settings.haptics} onChange={(v) => set({ haptics: v })} />
         </li>
         <li>
           <Toggle label="Calm mode" help="Less motion and no sounds." on={settings.calmDesk} onChange={(v) => set({ calmDesk: v })} />
@@ -412,7 +417,11 @@ export default function DrawerScreen() {
         <li>
           <Row
             title="Where you are now"
-            sub={here.birthplace ? "Each person's birthplace" : here.name.split(",").slice(0, 2).join(",")}
+            sub={
+              here.birthplace
+                ? "Not set: each person's birthplace is used for today's hours. Tap to set your town."
+                : `${here.name.split(",").slice(0, 2).join(",")}. Used for sunrise and today's hours.`
+            }
             onClick={() => setHereOpen(true)}
           />
         </li>
@@ -597,10 +606,14 @@ export default function DrawerScreen() {
           ariaLabel="Delete everything Vyomaphala keeps on this device. Hold to confirm"
           label={<span>Hold to delete everything</span>}
           onFire={() => {
-            void wipeEverything().then(() => {
-              toast("Everything is deleted from this device.", "danger");
-              navigate("/");
-            });
+            void wipeEverything()
+              .then(() => {
+                toast("Everything is deleted from this device.", "danger");
+                navigate("/");
+              })
+              .catch(() => {
+                toast("Not everything could be deleted. Close other Vyomaphala tabs and try again.", "danger");
+              });
           }}
         />
       </section>

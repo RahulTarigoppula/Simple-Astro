@@ -111,9 +111,19 @@ function Card({ title, children }: { title: React.ReactNode; children: React.Rea
   );
 }
 
-function Fold({ title, sub, children }: { title: React.ReactNode; sub?: React.ReactNode; children: React.ReactNode }) {
+function Fold({
+  title,
+  sub,
+  open,
+  children,
+}: {
+  title: React.ReactNode;
+  sub?: React.ReactNode;
+  open?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <details className="v-fold ex-fold">
+    <details className="v-fold ex-fold" open={open}>
       <summary>
         <span>
           {title}
@@ -152,22 +162,37 @@ function Chips({ items, label }: { items: Array<{ to: string; text: string }>; l
   );
 }
 
-function Pager({ prev, next }: { prev: { to: string; text: string }; next: { to: string; text: string } }) {
+/**
+ * Previous and next, and the way to the whole list. Stepping replaces the page instead of stacking
+ * it, so Back (top left) always returns to where the reader came from: the list, the chart, a search.
+ */
+function Pager({
+  prev,
+  next,
+  all,
+}: {
+  prev: { to: string; text: string };
+  next: { to: string; text: string };
+  all: { to: string; text: string };
+}) {
   return (
-    <nav className="ex-pager" aria-label="Previous and next">
-      <Link to={prev.to} className="ex-pager__a">
+    <nav className="ex-pager" aria-label="Previous, next and the whole list">
+      <Link to={prev.to} replace className="ex-pager__a">
         <ChevronLeft />
         <span>
           <span className="ex-pager__k">Previous</span>
           {prev.text}
         </span>
       </Link>
-      <Link to={next.to} className="ex-pager__a">
+      <Link to={next.to} replace className="ex-pager__a">
         <span>
           <span className="ex-pager__k">Next</span>
           {next.text}
         </span>
         <ChevronRight size={20} />
+      </Link>
+      <Link to={all.to} className="v-link ex-pager__all">
+        {all.text}
       </Link>
     </nav>
   );
@@ -200,8 +225,7 @@ function GrahaDetail({ id }: { id: GrahaId }) {
   return (
     <Page
       label={`${g.english}: the planet ${g.name}`}
-      back="/explore/graha"
-      backLabel="Planets"
+      back
       wide
       sky="night"
       hero={
@@ -270,7 +294,7 @@ function GrahaDetail({ id }: { id: GrahaId }) {
           ]}
         />
       </Card>
-      <Fold title="The story">
+      <Fold title="The story" open>
         <p className="ex-prose">{g.myth}</p>
       </Fold>
       <Fold title="The real sky">
@@ -284,6 +308,7 @@ function GrahaDetail({ id }: { id: GrahaId }) {
         <Pager
           prev={{ to: `/explore/graha/${prev.id}`, text: prev.english }}
           next={{ to: `/explore/graha/${next.id}`, text: next.english }}
+          all={{ to: "/explore/graha", text: "All nine planets" }}
         />
       ) : null}
     </Page>
@@ -310,8 +335,7 @@ function RashiDetail({ i }: { i: number }) {
   return (
     <Page
       label={`${r.western}: the sign ${r.name}`}
-      back="/explore/rashi"
-      backLabel="Signs"
+      back
       wide
       sky="night"
       hero={
@@ -385,6 +409,7 @@ function RashiDetail({ i }: { i: number }) {
       <Pager
         prev={{ to: `/explore/rashi/${p}`, text: RASHI_LORE[p]?.western ?? "" }}
         next={{ to: `/explore/rashi/${n}`, text: RASHI_LORE[n]?.western ?? "" }}
+        all={{ to: "/explore/rashi", text: "All twelve signs" }}
       />
     </Page>
   );
@@ -394,7 +419,11 @@ function RashiDetail({ i }: { i: number }) {
 function NakshatraDetail({ i }: { i: number }) {
   const n = NAKSHATRA_LORE[i];
   const sky = useSky();
+  const active = useActiveProfile();
+  const settings = useSettings();
+  const { patri } = usePatri(active, settings.preset);
   if (!n) return null;
+  const mineHere = patri && active && patri.profileId === active.id ? GRAHA_IDS.filter((g) => patri.grahas[g].nakshatra === i) : [];
   const name = NAKSHATRA_NAMES[i] ?? "";
   const lord = NAK_LORDS[i % 9] ?? "KE";
   const a = i * NAK_SPAN;
@@ -405,8 +434,7 @@ function NakshatraDetail({ i }: { i: number }) {
   return (
     <Page
       label={`The birth star ${name}`}
-      back="/explore/nakshatra"
-      backLabel="Stars"
+      back
       wide
       sky="night"
       hero={
@@ -454,6 +482,16 @@ function NakshatraDetail({ i }: { i: number }) {
           Presided over by <strong>{n.deity}</strong>. {n.story}
         </p>
       </Reveal>
+      {active && mineHere.length ? (
+        <Card title={`In ${active.name}'s chart`}>
+          <p>
+            {mineHere.includes("MO") ? `This is ${active.name}'s birth star: the Moon was here at birth. ` : ""}
+            {mineHere.filter((g) => g !== "MO").length
+              ? `${listWords(mineHere.filter((g) => g !== "MO").map(englishOf))} ${mineHere.filter((g) => g !== "MO").length > 1 ? "were" : "was"} ${mineHere.includes("MO") ? "also " : ""}in this star at birth.`
+              : ""}
+          </p>
+        </Card>
+      ) : null}
       <Card title="In the tradition">
         <Facts
           rows={[
@@ -474,6 +512,7 @@ function NakshatraDetail({ i }: { i: number }) {
       <Pager
         prev={{ to: `/explore/nakshatra/${(i + 26) % 27}`, text: NAKSHATRA_NAMES[(i + 26) % 27] ?? "" }}
         next={{ to: `/explore/nakshatra/${(i + 1) % 27}`, text: NAKSHATRA_NAMES[(i + 1) % 27] ?? "" }}
+        all={{ to: "/explore/nakshatra", text: "All 27 birth stars" }}
       />
     </Page>
   );
@@ -667,7 +706,8 @@ function Chinese() {
 }
 
 // ── lists: planets, signs, stars ──────────────────────────────────────────
-const mark = (text: string | null) => (text ? <span className="v-chip">{text}</span> : undefined);
+/** "Moon is here", "Birth star": under the name, on its own line, so a narrow phone never squeezes the name beside it. */
+const mark = (text: string | null) => (text ? <span className="v-chip ex-mark">{text}</span> : null);
 
 function ListPage({ kind }: { kind: "graha" | "rashi" | "nakshatra" }) {
   const sky = useSky();
@@ -772,19 +812,19 @@ function ListPage({ kind }: { kind: "graha" | "rashi" | "nakshatra" }) {
                   sub={
                     <>
                       {signMark(i)} {r.name} <Dev>{r.dev}</Dev>
+                      {mark(
+                        patri?.grahas.MO.sign === i
+                          ? "Moon sign"
+                          : patri?.lagna.sign === i
+                            ? "Rising sign"
+                            : sky.MO.sign === i
+                              ? "Moon is here"
+                              : sky.SU.sign === i
+                                ? "Sun is here"
+                                : null,
+                      )}
                     </>
                   }
-                  end={mark(
-                    patri?.grahas.MO.sign === i
-                      ? "Moon sign"
-                      : patri?.lagna.sign === i
-                        ? "Rising sign"
-                        : sky.MO.sign === i
-                          ? "Moon is here"
-                          : sky.SU.sign === i
-                            ? "Sun is here"
-                            : null,
-                  )}
                 />
               </li>
             ))}
@@ -844,9 +884,9 @@ function ListPage({ kind }: { kind: "graha" | "rashi" | "nakshatra" }) {
                 sub={
                   <>
                     {i + 1} · <Dev>{NAKSHATRA_DEV[i]}</Dev> {n.symbol}
+                    {mark(patri?.grahas.MO.nakshatra === i ? "Birth star" : sky.MO.nakshatra === i ? "Moon is here" : null)}
                   </>
                 }
-                end={mark(patri?.grahas.MO.nakshatra === i ? "Birth star" : sky.MO.nakshatra === i ? "Moon is here" : null)}
               />
             </li>
           ))}

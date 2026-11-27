@@ -1,6 +1,8 @@
 // One scale of words everywhere (the same four as Home): Strong, Good, Mixed, Go gently.
 // Small shared helpers for the Forecast screens: dates in the person's zone, tones and their words.
+
 import { GRAHA_LORE } from "../../data/lore";
+import { dtf } from "../../engine/dtf";
 import { safeZone } from "../../engine/time";
 import type { GrahaId } from "../../engine/types";
 
@@ -21,8 +23,7 @@ export const toneOf = (s: number): Tone => (s >= 0.35 ? "bright" : s >= 0 ? "ste
 /** A −1 … +1 score as 0 … 100. */
 export const pct = (score: number) => Math.round(((score + 1) / 2) * 100);
 
-export const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-GB", { ...o, timeZone: safeZone(zone) }).format(ms);
+export const fmt = (ms: number, zone: string, o: Intl.DateTimeFormatOptions) => dtf(safeZone(zone), o).format(ms);
 export const t12 = (ms: number, zone: string) => fmt(ms, zone, { hour: "numeric", minute: "2-digit", hour12: true });
 export const span12 = (a: number, b: number, zone: string) => `${t12(a, zone)} to ${t12(b, zone)}`;
 

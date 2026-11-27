@@ -1246,3 +1246,12 @@ dialog.sheet-dialog {
     font-size: 0;
   }
 }
+/* A narrow phone: the arrow alone is Back (its word stays for screen readers), so Find and the person fit. */
+@media (max-width: 359px) {
+  .v-top .v-back {
+    font-size: 0;
+    gap: 0;
+    padding: 0 12px;
+    flex: none;
+  }
+}

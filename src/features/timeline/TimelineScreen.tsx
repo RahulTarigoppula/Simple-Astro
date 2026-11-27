@@ -239,7 +239,7 @@ export default function TimelineScreen() {
       <h1 id="tml-h" className="tml-band__title">
         {cur ? (
           <>
-            Age {age}, in the <span className="tml-band__lord">{bare(cur.lord)}</span> chapter
+            Age {age}, {timeKnown ? "in" : "likely in"} the <span className="tml-band__lord">{bare(cur.lord)}</span> chapter
           </>
         ) : (
           "A life in chapters"
@@ -247,7 +247,11 @@ export default function TimelineScreen() {
       </h1>
       <p className="tml-band__line">
         Tradition divides a life into chapters, each led by a planet.
-        {cur ? ` This one runs from ${yearOf(cur.startMs, zone)} to ${yearOf(cur.endMs, zone)}.` : ""}
+        {cur
+          ? timeKnown
+            ? ` This one runs from ${yearOf(cur.startMs, zone)} to ${yearOf(cur.endMs, zone)}.`
+            : ` Counted for noon, as the birth time is not known, this one runs from about ${yearOf(cur.startMs, zone)} to ${yearOf(cur.endMs, zone)}.`
+          : ""}
       </p>
       <LifeRibbon
         chapters={shown}

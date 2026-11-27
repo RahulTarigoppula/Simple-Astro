@@ -52,6 +52,29 @@ export function useShortlist(personId: string | null | undefined): Shortlist {
   return { list, has, toggle };
 }
 
+/** Whether names that open with a joined sound are shown too: one choice for the device. Not a shortlist key. */
+export const JOINED_KEY = "vyom-name-joined";
+
+export function useJoinedChoice(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(JOINED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const set = useCallback((next: boolean) => {
+    setOn(next);
+    try {
+      if (next) localStorage.setItem(JOINED_KEY, "1");
+      else localStorage.removeItem(JOINED_KEY);
+    } catch {
+      // storage is switched off: the choice lasts for this visit
+    }
+  }, []);
+  return [on, set];
+}
+
 export type TextShare = "shared" | "copied" | "cancelled" | "failed";
 
 /**

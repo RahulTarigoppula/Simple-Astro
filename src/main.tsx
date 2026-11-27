@@ -7,14 +7,18 @@ import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
-import { router, warmScreens } from "./app/router";
+import { installCrashGuards } from "./app/RouteErrorRecovery";
+import { RootBoundary } from "./app/RouteErrorRoot";
+import { afterFirstScreen, router, warmScreens } from "./app/router";
 import { currentLang, ensureLang } from "./i18n/core";
 import { isNative } from "./platform/native";
 import { unlockAudioOnFirstGesture } from "./platform/sound";
 
+installCrashGuards();
 unlockAudioOnFirstGesture();
 
-if (!isNative()) {
+/** The offline copy: the service worker is registered, and a newer deploy looked for, once the first screen is up. */
+const startOffline = (): void => {
   void import("virtual:pwa-register").then(({ registerSW }) => {
     // Always run the latest deploy: check on load and every 30 minutes, and reload once when a new version
     // takes over. Only cached app files change; people, charts and settings live in IndexedDB.
@@ -49,6 +53,12 @@ if (!isNative()) {
       reload();
     });
   });
+};
+
+if (!isNative()) {
+  // A first visit's worker downloads the whole app for offline use: that must not take the network from
+  // the screen being opened, so it starts after it.
+  afterFirstScreen(startOffline, 2500);
 } else {
   void import("@capacitor/splash-screen").then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 240 }));
   void import("./platform/notify").then(({ startReminders }) => startReminders());
@@ -59,9 +69,11 @@ if (root) {
   const start = () => {
     createRoot(root).render(
       <StrictMode>
-        <MotionConfig reducedMotion="user">
-          <RouterProvider router={router} />
-        </MotionConfig>
+        <RootBoundary>
+          <MotionConfig reducedMotion="user">
+            <RouterProvider router={router} />
+          </MotionConfig>
+        </RootBoundary>
       </StrictMode>,
     );
     warmScreens();

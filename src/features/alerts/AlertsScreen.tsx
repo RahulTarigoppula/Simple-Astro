@@ -184,7 +184,7 @@ export default function AlertsScreen() {
   );
 
   return (
-    <Page label="What is changing in the sky for you" className="alerts" hero={hero} sky="night">
+    <Page label="What is changing in the sky for you" className="alerts" hero={hero} sky="night" back>
       {!profile ? (
         <Reveal i={0}>
           <section className="v-card v-empty" aria-labelledby="al-empty-h">

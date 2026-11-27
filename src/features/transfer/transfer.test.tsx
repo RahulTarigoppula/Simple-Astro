@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ImportError, type ImportErrorCode, importEnvelope } from "../../data/crypto";
 import { db } from "../../data/db";
 import { saveSettings, upsertProfile } from "../../data/repo";
 import { REFERENCE_PROFILE } from "../../engine/patri";
@@ -8,14 +9,18 @@ import { resolveBirthMoment } from "../../engine/time";
 import type { Place, Profile } from "../../engine/types";
 import { byteCapacity, encodeText } from "../../platform/qr/encode";
 import { readMatrix } from "../../platform/qr/readMatrix";
+import { RESTORE_ERROR } from "./FileSheets";
 import {
   type Carried,
   carry,
   decodeText,
+  ERROR_TEXT,
   encodePeople,
   encodePerson,
   findSaved,
   looksLikeCode,
+  MAX_NAME,
+  MAX_PLACE,
   PREFIX,
   resolveCarried,
   samePerson,
@@ -29,6 +34,12 @@ vi.mock("../../data/places", async (original) => ({
   loadGazetteer: () => Promise.resolve({}),
   searchPlaces: () => [],
 }));
+
+// the file's own encryption is tested in data/crypto.test.ts; here each of its failures is handed to the screen
+vi.mock("../../data/crypto", async (original) => {
+  const real = await original<typeof import("../../data/crypto")>();
+  return { ...real, importEnvelope: vi.fn(real.importEnvelope) };
+});
 
 const place = (name: string, country: string, lat: number, lon: number, extra: Partial<Place> = {}): Place => ({
   name,
@@ -485,6 +496,168 @@ describe("Move to another phone: receiving by camera and photo, with a detector"
     } finally {
       vi.unstubAllGlobals();
       Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    }
+  });
+});
+
+// ─── 5.1: awkward people, and every failure said in words ────────────────────
+
+const BLR = place("Bengaluru, Karnataka, IN", "IN", 12.9716, 77.5946, { admin1: "Karnataka" });
+const AWKWARD: Profile[] = [
+  person("a-te", "తారిగొప్పుల వెంకట సుబ్రహ్మణ్య రాహుల్", [1994, 3, 14, 7, 25], place("విజయవాడ, ఆంధ్ర ప్రదేశ్", "IN", 16.50617, 80.64802)),
+  person("a-hi", "श्रीमती लक्ष्मीनारायणी देवी शर्मा त्रिपाठी", [1961, 11, 2, 4, 5], place("प्रयागराज, उत्तर प्रदेश", "IN", 25.4358, 81.8463)),
+  person("a-ta", "திருமதி மீனாட்சி சுந்தரேஸ்வரன்", [1978, 1, 15, 23, 59], place("மதுரை, தமிழ்நாடு", "IN", 9.9252, 78.1198), {
+    tradition: "tamil",
+  }),
+  person("a-emoji", "Ammamma 👵🏽❤️ (నాన్నమ్మ)", [1948, 8, 15, 12, 0], BLR, { timeUnknown: true }),
+  person("a-long", "Venkata Naga Satya Surya Lakshmi Narasimha Subrahmanya Sai Rama Krishna Tarigoppula", [2001, 2, 28, 12, 30], BLR),
+  person(
+    "a-punct",
+    'O\'Brien "Bob" [Jr.] \\ VYOM1: {x}',
+    [1990, 6, 1, 6, 0],
+    place('St. John\'s [old town], "NL"', "CA", 47.56494, -52.70931),
+  ),
+  person("a-one", "X", [2020, 2, 29, 0, 1], BLR),
+];
+
+/** A code as the other phone meets it: drawn as a QR symbol, read back module by module, then decoded. */
+function throughQr(text: string): Carried[] {
+  const code = encodeText(text);
+  const back = readMatrix(code.modules, code.size);
+  expect(back.clean).toBe(true);
+  return decodeText(new TextDecoder("utf-8", { fatal: true }).decode(back.bytes));
+}
+
+describe("awkward people travel whole", () => {
+  it("Telugu, Hindi and Tamil names, emoji, punctuation and an unknown time survive the code and the QR symbol", () => {
+    for (const p of AWKWARD) {
+      const sent = carry(p);
+      const text = encodePerson(sent);
+      expect(text, p.name).toMatch(/^[\x20-\x7e]+$/);
+      expect(throughQr(text), p.name).toEqual([sent]);
+      // one code holds one person, whatever is in the name
+      expect([...text.matchAll(/VYOM\d+:/g)], p.name).toHaveLength(1);
+      const back = toProfile(throughQr(text)[0] as Carried, "new", 1);
+      expect(back.name).toBe(p.name);
+      expect(back.birth.utcMs).toBe(p.birth.utcMs);
+      expect(back.timeUnknown).toBe(p.timeUnknown);
+    }
+    // all of them in one pasted message, with chatter and brackets around the codes
+    const message = `Here they are [all seven]:\n${AWKWARD.map((p) => `${encodePerson(carry(p))} ] ok?`).join("\n")}\nbye]`;
+    expect(decodeText(message)).toEqual(AWKWARD.map(carry));
+  });
+
+  it("a name or place longer than a code may carry is shortened by the sender, never called damaged by the receiver", () => {
+    const longName = `${"వెంకటసుబ్రహ్మణ్య ".repeat(12)}👵🏽`;
+    const longPlace = "Sri Potti Sriramulu Nellore District, ".repeat(8);
+    expect(longName.length).toBeGreaterThan(MAX_NAME);
+    const huge = person("a-huge", longName, [1994, 3, 14, 7, 25], place(longPlace, "IN", 14.44, 79.98, { admin1: "x".repeat(300) }));
+    const text = encodePerson(carry(huge));
+    const [got] = throughQr(text);
+    expect(got?.name.length).toBeLessThanOrEqual(MAX_NAME);
+    expect(longName.startsWith(got?.name ?? "?")).toBe(true);
+    expect(got?.place.name.length).toBeLessThanOrEqual(MAX_PLACE);
+    expect(got?.place.admin1?.length).toBeLessThanOrEqual(MAX_NAME);
+    expect(toProfile(got as Carried, "n", 1).birth.utcMs).toBe(huge.birth.utcMs);
+    // an emoji that straddles the limit is dropped whole, not cut in half
+    const edge = person("a-edge", `${"a".repeat(MAX_NAME - 1)}😀`, [1994, 3, 14, 7, 25], BLR);
+    expect(decodeText(encodePerson(carry(edge)))[0]?.name).toBe("a".repeat(MAX_NAME - 1));
+    // the worst case still fits one symbol
+    expect(encodeText(text).version).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("Move to another phone: failures are said in words", () => {
+  it("a long name gets a fine-grained code, and the screen says what to do about it", async () => {
+    const long = person(
+      "a-dense",
+      "తారిగొప్పుల వెంకట సుబ్రహ్మణ్య లక్ష్మీ నరసింహ సాయి రామకృష్ణ రాహుల్ శర్మ గారు",
+      [1994, 3, 14, 7, 25],
+      place("శ్రీ పొట్టి శ్రీరాములు నెల్లూరు జిల్లా, ఆంధ్ర ప్రదేశ్, భారతదేశం", "IN", 14.44, 79.98),
+    );
+    await upsertProfile(long);
+    await upsertProfile(RAHUL);
+    await saveSettings({ activeProfileId: long.id });
+    renderAt();
+    const card = await screen.findByRole("region", { name: "The code to scan" });
+    expect(within(card).getByRole("status")).toHaveTextContent("If it will not read, send the text below instead.");
+    const qr = within(card).getByRole("img", { name: /QR code with the birth details of/ });
+    expect(decodeText(textOfQr(qr))).toEqual([carry(long)]);
+    expect(screen.getByRole("button", { name: "Copy the code as text" })).toBeInTheDocument();
+    // an ordinary person gets no such note
+    fireEvent.click(screen.getByRole("checkbox", { name: long.name }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Rahul" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "The code to scan" })).queryByRole("status")).toBeNull());
+  });
+
+  it("restoring: a wrong passphrase, a damaged file, a newer file and a file that is no backup each say so in the sheet, and keep the file chosen", async () => {
+    renderAt("/transfer?do=receive");
+    fireEvent.click(await screen.findByRole("button", { name: "Restore from a file" }));
+    const sheet = screen.getByRole("dialog", { name: "Restore from a file" });
+    const fileInput = sheet.querySelector("input[type=file]") as HTMLInputElement;
+    const passInput = sheet.querySelector("input[type=password]") as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [new File(["x"], "vyomaphala.chowki")] } });
+    const cases: Array<[ImportErrorCode | "OTHER", RegExp]> = [
+      ["BAD_PASSPHRASE", /That passphrase does not open this file\. Nothing on this phone was changed\./],
+      ["CORRUPT", /This backup file is damaged or incomplete\. Nothing on this phone was changed\./],
+      ["NEWER_FORMAT", /made by a newer Vyomaphala than the one on this phone\. Nothing on this phone was changed\./],
+      ["NOT_AN_ENVELOPE", /This is not a Vyomaphala backup file\. Nothing on this phone was changed\./],
+      ["OTHER", /The file could not be restored\. Nothing on this phone was changed\./],
+    ];
+    for (const [code, said] of cases) {
+      vi.mocked(importEnvelope).mockRejectedValueOnce(code === "OTHER" ? new Error("QuotaExceededError") : new ImportError(code));
+      fireEvent.change(passInput, { target: { value: "a passphrase" } });
+      // typing clears the last message
+      expect(within(sheet).queryByRole("alert")).toBeNull();
+      fireEvent.click(within(sheet).getByRole("button", { name: "Restore" }));
+      expect(await within(sheet).findByRole("alert")).toHaveTextContent(said);
+      expect(within(sheet).getByRole("alert")).toHaveTextContent(RESTORE_ERROR[code]);
+      // still open, with the file still chosen: only the passphrase is asked for again
+      expect(sheet).toBeInTheDocument();
+      expect(passInput.value).toBe("");
+    }
+    expect(await db.profiles.count()).toBe(0);
+  });
+
+  it("a person already here, a different kind of picture and an unreadable picture each end in a sentence, never a blank", async () => {
+    await upsertProfile(RAHUL);
+    let found: Array<{ rawValue: string }> = [{ rawValue: "https://example.com/menu" }];
+    class FakeDetector {
+      static getSupportedFormats = () => Promise.resolve(["qr_code"]);
+      detect = () => Promise.resolve(found);
+    }
+    vi.stubGlobal("BarcodeDetector", FakeDetector);
+    let openable = true;
+    vi.stubGlobal("createImageBitmap", () => (openable ? Promise.resolve({ close: () => undefined }) : Promise.reject(new Error("bad"))));
+    try {
+      renderAt("/transfer?do=receive");
+      const choose = async () => {
+        fireEvent.change(await screen.findByLabelText("A photo of the code"), {
+          target: { files: [new File(["x"], "code.png", { type: "image/png" })] },
+        });
+      };
+      await choose();
+      expect(await screen.findByRole("alert")).toHaveTextContent("That picture holds a different kind of code, not one from Vyomaphala.");
+      found = [];
+      await choose();
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No code was found in that picture."));
+      openable = false;
+      await choose();
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That picture could not be opened."));
+      // a damaged code in a picture is told apart from no code at all
+      openable = true;
+      found = [{ rawValue: encodePerson(carry(PRIYA)).slice(0, 25) }];
+      await choose();
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(ERROR_TEXT.DAMAGED));
+      // someone who is already saved: said plainly, with the way to their chart
+      found = [{ rawValue: encodePerson(carry(RAHUL)) }];
+      await choose();
+      const review = await screen.findByRole("region", { name: "What will be added" });
+      expect(within(review).getByText("Already on this phone")).toBeInTheDocument();
+      expect(within(review).getByRole("link", { name: "Open Rahul's chart" })).toBeInTheDocument();
+      expect(await db.profiles.count()).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

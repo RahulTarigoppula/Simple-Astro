@@ -5,7 +5,7 @@
 // sign, four of the five office-bearers, and whether each stands in Tājika aspect to the rising sign.
 // What is NOT worked out, and is never implied: the Pañcavargīya strength that chooses one lord of
 // the year (Varṣeśvara), the tri-rāśi lord's table, the sahams, the yearly daśās and the Tājika yogas.
-import { GRAHA_ENGLISH, GRAHA_NAMES, ORDINAL, SIGN_LORD, SIGN_NAMES } from "../data/tables/names";
+import { GRAHA_ENGLISH, GRAHA_NAMES, ORDINAL, SIGN_LORD, SIGN_NAMES, SIGN_WESTERN } from "../data/tables/names";
 import { HOUSE_THEME } from "./ashtakavarga";
 import { ayanamsa } from "./ayanamsa";
 import { astronomyEngineEphemeris, astroTime } from "./ephemeris";
@@ -182,6 +182,8 @@ const list = (xs: readonly string[]): string =>
 const theme = (house: number): string => HOUSE_THEME[house - 1] ?? "";
 const theGraha = (id: GrahaId): string => (id === "SU" || id === "MO" ? `the ${GRAHA_ENGLISH[id]}` : GRAHA_ENGLISH[id]);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** The everyday name of a sign for a plain sentence; the Sanskrit name stays in the small term line beside it. */
+const EN = (sign: number): string => SIGN_WESTERN[((sign % 12) + 12) % 12] ?? "";
 
 /** Only the four states of a planet's own making are worded; friend and enemy signs follow a
  *  different (Tājika) scheme in the annual chart and are left unsaid. */
@@ -330,20 +332,20 @@ export function varshaChart({ patri, year, place, preset, timeUnknown = false }:
   const light: GrahaId = byDay ? "SU" : "MO";
   const lightLord = SIGN_LORD[at(light).sign] as GrahaId;
   const officers: VarshaOfficer[] = [
-    officer("muntha", "Lord of the Munthā", "Munthādhipa", mLord, `${cap(theGraha(mLord))} rules ${SIGN_NAMES[mSign]}, the Munthā's sign.`),
+    officer("muntha", "Lord of the Munthā", "Munthādhipa", mLord, `${cap(theGraha(mLord))} rules ${EN(mSign)}, the Munthā's sign.`),
     officer(
       "year-lagna",
       "Lord of the year's rising sign",
       "Varṣa-lagnādhipa",
       lLord,
-      `${cap(theGraha(lLord))} rules ${SIGN_NAMES[lagnaSign]}, which rises as the year turns.`,
+      `${cap(theGraha(lLord))} rules ${EN(lagnaSign)}, which rises as the year turns.`,
     ),
     officer(
       "birth-lagna",
       "Lord of the birth rising sign",
       "Janma-lagnādhipa",
       birthLord,
-      `${cap(theGraha(birthLord))} rules ${SIGN_NAMES[natalLagnaSign]}, the rising sign at birth.`,
+      `${cap(theGraha(birthLord))} rules ${EN(natalLagnaSign)}, the rising sign at birth.`,
     ),
     officer(
       "day-night",
@@ -351,8 +353,8 @@ export function varshaChart({ patri, year, place, preset, timeUnknown = false }:
       "Dina-rātri-pati",
       lightLord,
       byDay
-        ? `The year turns by day, so the lord of the Sun's sign (${SIGN_NAMES[at("SU").sign]}) holds this office: ${theGraha(lightLord)}.`
-        : `The year turns by night, so the lord of the Moon's sign (${SIGN_NAMES[at("MO").sign]}) holds this office: ${theGraha(lightLord)}.`,
+        ? `The year turns by day, so the lord of the Sun's sign (${EN(at("SU").sign)}) holds this office: ${theGraha(lightLord)}.`
+        : `The year turns by night, so the lord of the Moon's sign (${EN(at("MO").sign)}) holds this office: ${theGraha(lightLord)}.`,
     ),
     {
       role: "tri-rashi",
@@ -370,7 +372,7 @@ export function varshaChart({ patri, year, place, preset, timeUnknown = false }:
   const lines: VarshaLine[] = [
     {
       id: "muntha",
-      text: `The Munthā is in ${SIGN_NAMES[mSign]}, the ${ORDINAL(mHouse)} house of the year's chart (${theme(mHouse)}). ${MUNTHA_SAYS[muntha.group]}`,
+      text: `The Munthā is in ${EN(mSign)}, the ${ORDINAL(mHouse)} house of the year's chart (${theme(mHouse)}). ${MUNTHA_SAYS[muntha.group]}`,
       term: `Munthā ${SIGN_NAMES[mSign]}, ${ORDINAL(mHouse)} bhāva of the Varṣa-kuṇḍalī`,
     },
     {
@@ -380,7 +382,7 @@ export function varshaChart({ patri, year, place, preset, timeUnknown = false }:
     },
     {
       id: "lagna",
-      text: `${SIGN_NAMES[lagnaSign]} is rising at the moment the year turns, so the twelve houses of the year are counted from ${SIGN_NAMES[lagnaSign]}.`,
+      text: `${EN(lagnaSign)} is rising at the moment the year turns, so the twelve houses of the year are counted from ${EN(lagnaSign)}.`,
       term: `Varṣa-lagna ${SIGN_NAMES[lagnaSign]} ${Math.floor(core.lagna.degInSign)}°`,
     },
     {
@@ -392,8 +394,8 @@ export function varshaChart({ patri, year, place, preset, timeUnknown = false }:
       id: "natal-house",
       text:
         lagnaNatalHouse === 1
-          ? `${SIGN_NAMES[lagnaSign]} is also the rising sign of the birth chart, so the year's houses and the birth chart's houses fall on the same signs.`
-          : `${SIGN_NAMES[lagnaSign]} is the ${ORDINAL(lagnaNatalHouse)} house of the birth chart (${theme(lagnaNatalHouse)}); practitioners read the year with that house's matters brought forward.`,
+          ? `${EN(lagnaSign)} is also the rising sign of the birth chart, so the year's houses and the birth chart's houses fall on the same signs.`
+          : `${EN(lagnaSign)} is the ${ORDINAL(lagnaNatalHouse)} house of the birth chart (${theme(lagnaNatalHouse)}); practitioners read the year with that house's matters brought forward.`,
       term: `Varṣa-lagna = ${ORDINAL(lagnaNatalHouse)} bhāva of the Janma-kuṇḍalī`,
     },
     {

@@ -84,28 +84,45 @@ export function carry(p: Profile): Carried {
   return out;
 }
 
+/** The longest name, place name and region a code carries (the reader refuses anything longer). */
+export const MAX_NAME = 120;
+export const MAX_PLACE = 160;
+const MAX_COUNTRY = 8;
+
+/** Cut to at most `max` UTF-16 units without splitting a character that takes two (an emoji). */
+function clip(s: string, max: number): string {
+  if (s.length <= max) return s;
+  const last = s.charCodeAt(max - 1);
+  return s.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max).trimEnd();
+}
+
 type Wire = [string, number, number, string, number, number, string, string, string, (string | 0)?, (number | null)?];
 
 function toWire(c: Carried): Wire {
   const flags = `${c.handedness === "left" ? "l" : "r"}${c.tradition ? TRADITION_CODE[c.tradition] : "-"}${SOURCE_CODE[c.place.source]}${c.gender ?? ""}`;
+  // a name or place longer than the reader accepts is shortened here, so a code this phone shows is
+  // never one the other phone calls damaged
   const wire: Wire = [
-    c.name,
+    clip(c.name, MAX_NAME),
     c.y * 10000 + c.mo * 100 + c.d,
     c.timeUnknown ? -1 : c.h * 100 + c.mi,
-    c.place.name,
+    clip(c.place.name, MAX_PLACE),
     c.place.lat,
     c.place.lon,
     c.zone,
     flags,
-    c.place.country,
+    clip(c.place.country, MAX_COUNTRY),
   ];
-  if (c.place.admin1 || c.offsetOverrideMin != null) wire.push(c.place.admin1 || 0);
+  if (c.place.admin1 || c.offsetOverrideMin != null) wire.push(c.place.admin1 ? clip(c.place.admin1, MAX_NAME) : 0);
   if (c.offsetOverrideMin != null) wire.push(c.offsetOverrideMin);
   return wire;
 }
 
+// A name that itself contains "VYOM" would look like the start of another code: its V is written as an escape.
 const asciiJson = (value: unknown): string =>
-  JSON.stringify(value).replace(/[\u007f-￿]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  JSON.stringify(value)
+    .replace(/VYOM/g, "\\u0056YOM")
+    .replace(/[\u007f-￿]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 function base64url(bytes: Uint8Array): string {
   let s = "";
@@ -136,7 +153,8 @@ function fromWire(w: unknown): Carried {
   const bad = () => new TransferError("DAMAGED", "the code does not hold a person");
   if (!Array.isArray(w) || w.length < 9 || w.length > 11) throw bad();
   const [name, ymd, hm, placeName, lat, lon, zone, flags, country, admin1, offset] = w as unknown[];
-  if (!isStr(name, 120) || !isStr(placeName, 160) || !isStr(zone, 64) || !isStr(flags, 4) || !isStr(country, 8)) throw bad();
+  if (!isStr(name, MAX_NAME) || !isStr(placeName, MAX_PLACE) || !isStr(zone, 64) || !isStr(flags, 4) || !isStr(country, MAX_COUNTRY))
+    throw bad();
   if (!isNum(ymd) || !isNum(hm) || !isNum(lat) || !isNum(lon)) throw bad();
   if (!Number.isInteger(ymd) || !Number.isInteger(hm) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw bad();
   const y = Math.floor(ymd / 10000);
@@ -153,7 +171,7 @@ function fromWire(w: unknown): Carried {
   if (!tradition && flags[1] !== "-") throw bad();
   const gender = flags[3];
   if (gender !== undefined && gender !== "a" && gender !== "b") throw bad();
-  if (admin1 !== undefined && admin1 !== 0 && !isStr(admin1, 120)) throw bad();
+  if (admin1 !== undefined && admin1 !== 0 && !isStr(admin1, MAX_NAME)) throw bad();
   if (offset !== undefined && offset !== null && (!isNum(offset) || Math.abs(offset) > 18 * 60)) throw bad();
   const out: Carried = {
     name: name.trim() || "Unnamed",
@@ -174,6 +192,22 @@ function fromWire(w: unknown): Carried {
   return out;
 }
 
+/** Where the JSON array that opens `raw` closes (one past its "]"), so words after a code, brackets included, are left out. */
+function endOfArray(raw: string): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[") depth++;
+    else if (ch === "]" && --depth <= 0) return i + 1;
+  }
+  return raw.length;
+}
+
 function decodeOne(body: string): Carried {
   const kind = body[0];
   let json: string;
@@ -181,7 +215,7 @@ function decodeOne(body: string): Carried {
     if (kind === "J") {
       // a keyboard or messenger may have curled the quotes; words after the code are not part of it
       const raw = body.slice(1).replace(/[“”]/g, '"');
-      json = raw.slice(0, raw.lastIndexOf("]") + 1);
+      json = raw.slice(0, endOfArray(raw));
     } else if (kind === "B") {
       json = new TextDecoder("utf-8", { fatal: true }).decode(unBase64url(/^[A-Za-z0-9_-]*/.exec(body.slice(1))?.[0] ?? ""));
     } else throw new Error("unknown packing");

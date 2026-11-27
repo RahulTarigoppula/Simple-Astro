@@ -6,7 +6,7 @@
 // (the family's, else from the birth place) and both can be changed on the last step.
 // `/leaf/new?example=1` opens the last step with the example person filled in.
 // The step lives in the address (?step=2), so the Back button walks the steps and never drops what was typed.
-// What was typed is also kept as a draft for this tab (leafDraft.ts), so leaving the form or a reload loses nothing.
+// What was typed is also kept as a draft (leafDraft.ts): a new person's survives closing the app, an edit's lasts for the tab.
 import tzlookup from "@photostructure/tz-lookup";
 import * as A from "astronomy-engine";
 import { DateTime } from "luxon";
@@ -204,7 +204,7 @@ export default function LeafScreen() {
   const key = draftKey(id);
   // "?example=1": the example person, filled in and opened on the last step (it replaces a kept draft).
   const wantsExample = !id && params.get("example") === "1";
-  // "Add a person" picks up the draft this tab was keeping, if there is one.
+  // "Add a person" picks up the draft that was being kept, if there is one.
   const [kept] = useState(() => (id || wantsExample ? null : readDraft(draftKey())));
   const [draft, setDraft] = useState<Draft>(() => (wantsExample ? exampleDraft() : (kept ?? freshDraft())));
   const [restored, setRestored] = useState(kept !== null);
@@ -810,7 +810,13 @@ export default function LeafScreen() {
                   }}
                   onKeyDown={(e) => {
                     // Enter in a half-typed search must not skip ahead: the place is picked from the list.
-                    if (e.key === "Enter" && query.trim()) e.preventDefault();
+                    if (e.key !== "Enter" || !query.trim()) return;
+                    e.preventDefault();
+                    // The keyboard's own Search key does something useful: a single match is taken,
+                    // and with several the keyboard gets out of the way of the list.
+                    const only = results.length === 1 ? results[0] : undefined;
+                    if (only) choosePlace(only);
+                    else if (results.length > 1) e.currentTarget.blur();
                   }}
                 />
               </div>

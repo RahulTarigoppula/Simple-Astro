@@ -8,8 +8,9 @@
 // Spelling: the familiar Indian spelling with length marks (ā ī ū) and dots for the retroflex
 // letters; "sh" stands for both श and ष, "ch" for च, "chh" for छ, "zh" for the Tamil ழ. A name files
 // under its first consonant and first vowel, long with short (ā with a), "ai" with e, "au" with o,
-// and ऋ with "ri" as it is said in the north. Names that open with two consonants together
-// (Pra-, Shri-, Kri-, Shyā-) have no sound in the old table and are not listed.
+// and ऋ with "ri" as it is said in the north. Names that open with a joined sound (two consonants
+// together: Pra-, Shri-, Shyā-; or a consonant with ऋ: Kṛ-, Mṛ-) have no sound in the old table.
+// They are kept apart in JOINED below and filed by a modern habit, never mixed into RAW.
 //
 // One line per name: Latin | Devanagari | g (girl) b (boy) e (either) | meaning | from | usual plain spelling.
 
@@ -40,6 +41,17 @@ export interface BabyName {
   origin: NameOrigin;
   /** The opening sound it files under, as written in NAME_SOUNDS: "A", "Ka", "Chha". */
   sound: string;
+  /**
+   * Only on a name that opens with a joined sound: the opening as written, "Shr", "Pr", "Kr".
+   * Its `sound` is then the modern habit (first consonant, and the vowel after the cluster), which
+   * may not be one of the 108 sounds of the table at all ("Shu" for Shruti).
+   */
+  joined?: string;
+  /**
+   * Only on a name that begins with B: the sound it really begins with, "Ba". Its `sound` is the
+   * table's sound that many almanacs read that way ("Va"). See ALSO_READ_AS in the engine.
+   */
+  readAs?: string;
 }
 
 const RAW: Record<string, string> = {
@@ -206,7 +218,7 @@ Oviyā|ओविया|g|painting, a work of art|ta`,
 Kamal|कमल|b|lotus
 Kamalesh|कमलेश|b|lord of Kamalā; Viṣṇu
 Kamalnayan|कमलनयन|b|lotus-eyed
-Kanak|कनक|b|gold
+Kanak|कनक|e|gold
 Kānhā|कान्हा|b|a pet name of Kṛṣṇa|hi
 Kanhaiyā|कन्हैया|b|Kṛṣṇa|hi
 Kapil|कपिल|b|tawny; the sage Kapila
@@ -265,10 +277,10 @@ Kirīṭ|किरीट|b|crown
 Kirīṭī|किरीटी|b|the crowned one; Arjuna
 Kīrtan|कीर्तन|b|singing of praise
 Kishorī|किशोरी|g|young girl; a name of Rādhā
-Kīrti|कीर्ति|g|fame
+Kīrti|कीर्ति|e|fame
 Kīrtanā|कीर्तना|g|singing of praise
 Kinnarī|किन्नरी|g|celestial musician
-Kimayā|किमया|g|miracle|mr`,
+Kimayā|किमया|g|magic, a wonder|mr`,
   Ku: `
 Kumār|कुमार|b|boy, prince
 Kumāraswāmī|कुमारस्वामी|b|the lord Kumāra; Skanda
@@ -403,7 +415,7 @@ Darpaṇ|दर्पण|b|mirror
 Dasharath|दशरथ|b|having ten chariots; Rāma's father
 Dāsharathi|दाशरथि|b|son of Daśaratha; Rāma
 Datta|दत्त|b|given
-Dattātreya|दत्तात्रेय|b|given to Atri; the threefold deity
+Dattātreya|दत्तात्रेय|b|Datta, son of Atri; the threefold deity
 Dayāl|दयाल|b|kind
 Dayānand|दयानंद|b|joy of compassion
 Dayānidhi|दयानिधि|b|treasure of compassion
@@ -828,7 +840,7 @@ Shashi|शशि|e|the Moon
 Shagun|शगुन|g|good omen|hi
 Shankarī|शंकरी|g|consort of Śaṅkara; Pārvatī
 Shāmbhavī|शांभवी|g|consort of Śambhu; Pārvatī
-Shakti|शक्ति|g|power, energy
+Shakti|शक्ति|e|power, energy
 Shakuntalā|शकुंतला|g|sheltered by birds; Duṣyanta's queen
 Shāradā|शारदा|g|of autumn; a name of Sarasvatī
 Sharaṇyā|शरण्या|g|giver of refuge
@@ -1569,7 +1581,7 @@ Gulshan|गुलशन|b|rose garden|ur
 Gulāb|गुलाब|e|rose|ur
 Guṇavatī|गुणवती|g|virtuous
 Guṇasundarī|गुणसुंदरी|g|beautiful in virtue
-Gunjan|गुंजन|g|humming of bees
+Gunjan|गुंजन|e|humming of bees
 Gunjā|गुंजा|g|the red-and-black rosary pea`,
   Go: `
 Gopāl|गोपाल|b|protector of cows; Kṛṣṇa
@@ -1745,7 +1757,6 @@ Sundaresh|सुंदरेश|b|the beautiful lord; Śiva at Madurai
 Sunīl|सुनील|b|deep blue
 Suprabhāt|सुप्रभात|b|fair dawn
 Suprīt|सुप्रीत|b|well pleased; beloved
-Sur|सुर|b|a god
 Surendra|सुरेंद्र|b|lord of the gods; Indra
 Suresh|सुरेश|b|lord of the gods
 Sureshwar|सुरेश्वर|b|lord of the gods
@@ -1829,7 +1840,6 @@ Selvan|सेल्वन|b|prosperous one; son|ta
 Selvarāj|सेल्वराज|b|king of riches|ta
 Sendil|सेंदिल|b|Murugan of Tiruchendur|ta|Senthil
 Saikat|सैकत|b|sandbank
-Sevā|सेवा|g|service
 Sevantī|सेवंती|g|chrysanthemum|mr
 Saindhavī|सैंधवी|g|of the Sindhu country; a rāga
 Selvi|सेल्वी|g|prosperous girl|ta
@@ -1997,7 +2007,7 @@ Nihāl|निहाल|b|delighted, fulfilled|hi
 Nipuṇ|निपुण|b|skilful
 Nigam|निगम|b|the Veda; sacred tradition
 Nidhi|निधि|g|treasure
-Nīlā|नीला|g|blue; sapphire (in Tamil, nilā is the Moon)
+Nīlā|नीला|g|blue; sapphire
 Nīlam|नीलम|g|sapphire|hi
 Nīlimā|नीलिमा|g|blueness
 Nīlāmbarī|नीलांबरी|g|clad in blue; a rāga
@@ -2022,11 +2032,12 @@ Niveditā|निवेदिता|g|offered, dedicated
 Nimishā|निमिषा|g|the blink of an eye
 Nihārikā|निहारिका|g|mist; a nebula
 Nittilā|नित्तिला|g|pearl|ta|Nithila
-Niraimadi|निरैमदि|g|full Moon|ta|Niraimathi`,
+Niraimadi|निरैमदि|g|full Moon|ta|Niraimathi
+Nilā|निला|g|the Moon|ta`,
   Nu: `
 Nūr|नूर|e|light|ur|Noor
 Nūpur|नूपुर|g|anklet
-Nūtan|नूतन|g|new`,
+Nūtan|नूतन|e|new`,
   Ne: `
 Nemi|नेमि|b|rim of a wheel; the Jain Tīrthaṅkara Nemināth
 Naimish|नैमिष|b|the sacred forest of the sages
@@ -2042,6 +2053,261 @@ Nainā|नैना|g|eyes|hi`,
   No: `
 Naunihāl|नौनिहाल|b|young sapling; child|hi`,
 };
+
+// Names that open with a joined sound. The old table has no such syllable, so these are kept out of
+// RAW. Naming sites and many astrologers file them by the first consonant and the vowel that follows
+// the cluster (Pranav with Pa, Kṛshṇa with Ki, Swāti with Sa); that habit is modern, sources do not
+// all agree, and it must never be shown as part of the table. The sound is worked out by openingOf.
+// Names opening with ज्ञ (Gyān, Jñāneshwar) are left out: it is said three ways across India.
+const JOINED = `
+Kshamā|क्षमा|g|forgiveness, patience
+Krānti|क्रांति|e|a stride; revolution
+Khyāti|ख्याति|g|fame, renown
+Kṛshṇa|कृष्ण|b|dark; the beloved god Kṛṣṇa
+Kṛshṇamūrti|कृष्णमूर्ति|b|the form of Kṛṣṇa
+Kṛpāl|कृपाल|b|compassionate|hi
+Kṛpānidhi|कृपानिधि|b|treasure of compassion
+Kṛtārth|कृतार्थ|b|one whose aim is fulfilled
+Kshitij|क्षितिज|b|horizon
+Kshitīsh|क्षितीश|b|lord of the earth; king
+Kṛshṇā|कृष्णा|g|dark; Draupadī; the river Kṛṣṇā
+Kṛshṇaveṇī|कृष्णवेणी|g|dark-braided; the river Kṛṣṇā
+Kṛpā|कृपा|g|grace, compassion
+Kṛti|कृति|g|a work, creation
+Kṛttikā|कृत्तिका|g|the Pleiades; the third birth star|sa|Kritika
+Kshiprā|क्षिप्रा|g|swift; the river at Ujjain
+Grīshmā|ग्रीष्मा|g|summer
+Jwālā|ज्वाला|g|flame
+Jyoti|ज्योति|e|light, flame
+Jyotirmay|ज्योतिर्मय|b|made of light
+Jyotirmayī|ज्योतिर्मयी|g|made of light
+Jyotsnā|ज्योत्स्ना|g|moonlight
+Jyotikā|ज्योतिका|g|light, little flame
+Jyeshṭhā|ज्येष्ठा|g|eldest; the eighteenth birth star
+Tyāgarāj|त्यागराज|b|king of renunciation; Śiva at Tiruvārūr
+Tryambak|त्र्यंबक|b|three-eyed; Śiva
+Trilok|त्रिलोक|b|the three worlds
+Trilochan|त्रिलोचन|b|three-eyed; Śiva
+Tripurāri|त्रिपुरारि|b|foe of the three cities; Śiva
+Trivikram|त्रिविक्रम|b|of the three strides; Viṣṇu
+Trinetra|त्रिनेत्र|b|three-eyed; Śiva
+Tribhuvan|त्रिभुवन|b|the three worlds
+Tṛshā|तृषा|g|thirst, longing
+Tṛpti|तृप्ति|g|contentment, fulfilment
+Tripurā|त्रिपुरा|g|the goddess of the three cities
+Tripurasundarī|त्रिपुरसुंदरी|g|beauty of the three cities; Lalitā
+Triveṇī|त्रिवेणी|g|the meeting of three rivers
+Trishalā|त्रिशला|g|mother of Mahāvīra
+Trinayanī|त्रिनयनी|g|three-eyed; Durgā
+Twishā|त्विषा|g|light, splendour
+Dwārakānāth|द्वारकानाथ|b|lord of Dvārakā; Kṛṣṇa
+Dwij|द्विज|b|twice-born
+Dwijendra|द्विजेंद्र|b|chief of the twice-born; the Moon
+Droṇ|द्रोण|b|teacher of the Kuru princes
+Drupad|द्रुपद|b|king of Pāñcāla, Draupadī's father
+Dṛshṭi|दृष्टि|g|sight, vision
+Draupadī|द्रौपदी|g|daughter of Drupada; queen of the Pāṇḍavas
+Dyuti|द्युति|g|radiance
+Dhruv|ध्रुव|b|fixed, constant; the Pole Star
+Dhyān|ध्यान|b|meditation
+Dhṛti|धृति|g|steadiness, firmness
+Dhwani|ध्वनि|g|sound, resonance
+Nṛpendra|नृपेंद्र|b|lord of kings
+Nṛsimha|नृसिंह|b|man-lion; Viṣṇu's avatar
+Pranav|प्रणव|b|the syllable Om
+Prakāsh|प्रकाश|b|light
+Pratāp|प्रताप|b|glory, valour
+Prabhāt|प्रभात|b|dawn
+Prabhu|प्रभु|b|lord, master
+Prabhākar|प्रभाकर|b|light-maker; the Sun
+Pradīp|प्रदीप|b|lamp, light
+Pradyumna|प्रद्युम्न|b|the mighty one; Kṛṣṇa's son
+Praphull|प्रफुल्ल|b|in full bloom, cheerful|sa|Praful
+Prahlād|प्रह्लाद|b|joy; the boy devotee of Viṣṇu
+Prajwal|प्रज्वल|b|blazing, bright
+Pramod|प्रमोद|b|delight
+Prashānt|प्रशांत|b|calm, tranquil
+Prasād|प्रसाद|b|grace; a gift from the deity
+Prasanna|प्रसन्न|b|clear, pleased, serene
+Pratīk|प्रतीक|b|symbol
+Pravīṇ|प्रवीण|b|skilled
+Prayāg|प्रयाग|b|place of sacrifice; the meeting of Gaṅgā and Yamunā
+Prāṇ|प्राण|b|breath of life
+Pranay|प्रणय|b|affection, love
+Prakhar|प्रखर|b|keen, sharp
+Pratyūsh|प्रत्यूष|b|daybreak
+Prasūn|प्रसून|b|blossom, flower
+Prajāpati|प्रजापति|b|lord of creatures
+Pratham|प्रथम|b|first
+Prabal|प्रबल|b|very strong
+Prabodh|प्रबोध|b|awakening
+Prānjal|प्रांजल|e|straightforward, sincere
+Prabhā|प्रभा|g|light, radiance
+Prabhāvatī|प्रभावती|g|radiant
+Pragati|प्रगति|g|progress
+Prajñā|प्रज्ञा|g|wisdom, insight|sa|Pragya
+Prakṛti|प्रकृति|g|nature
+Praṇati|प्रणति|g|bowing, salutation
+Prārthanā|प्रार्थना|g|prayer
+Prashānti|प्रशांति|g|deep peace
+Pratibhā|प्रतिभा|g|brilliance, talent
+Pratimā|प्रतिमा|g|image, likeness
+Pratīkshā|प्रतीक्षा|g|waiting, expectation
+Pratishṭhā|प्रतिष्ठा|g|standing, honour
+Pratyūshā|प्रत्यूषा|g|daybreak
+Pravīṇā|प्रवीणा|g|skilled
+Prāchī|प्राची|g|the east
+Prāpti|प्राप्ति|g|attainment
+Pṛthu|पृथु|b|broad; the first king
+Pṛthvīrāj|पृथ्वीराज|b|king of the earth
+Prītam|प्रीतम|b|beloved|hi
+Pṛthvī|पृथ्वी|g|the earth
+Pṛthā|पृथा|g|Kuntī, mother of the Pāṇḍavas
+Prīti|प्रीति|g|affection, joy
+Priyā|प्रिया|g|beloved
+Priyankā|प्रियंका|g|dear, endearing
+Priyadarshinī|प्रियदर्शिनी|g|lovely to look at
+Priyamvadā|प्रियंवदा|g|sweet-spoken
+Prem|प्रेम|b|love
+Premchand|प्रेमचंद|b|moon of love|hi
+Premā|प्रेमा|g|love
+Premlatā|प्रेमलता|g|creeper of love
+Preraṇā|प्रेरणा|g|inspiration|sa|Prerna
+Bhramar|भ्रमर|b|bee
+Bhṛgu|भृगु|b|the sage Bhṛgu
+Bhrāmarī|भ्रामरी|g|the goddess in the form of bees
+Mṛdul|मृदुल|b|soft, gentle
+Mṛgānk|मृगांक|b|deer-marked; the Moon
+Mṛṇāl|मृणाल|e|lotus stalk
+Mṛdulā|मृदुला|g|soft, gentle
+Mṛṇālinī|मृणालिनी|g|lotus plant
+Mṛgnayanī|मृगनयनी|g|doe-eyed
+Mṛṇmayī|मृण्मयी|g|made of earth
+Vraj|व्रज|b|the cowherd country of Kṛṣṇa's childhood
+Vrajesh|व्रजेश|b|lord of Vraja; Kṛṣṇa
+Vyās|व्यास|b|the arranger; the sage of the Mahābhārata
+Vṛshabh|वृषभ|b|bull; the sign Taurus
+Vṛndāvan|वृंदावन|b|the forest of Vṛndā, where Kṛṣṇa grew up
+Vṛndā|वृंदा|g|holy basil; a cluster of flowers
+Vṛddhi|वृद्धि|g|growth, increase
+Vṛshṭi|वृष्टि|g|rain
+Vyom|व्योम|b|sky
+Vyomesh|व्योमेश|b|lord of the sky
+Shravaṇ|श्रवण|b|hearing; the twenty-second birth star; the devoted son
+Shyām|श्याम|b|dark; Kṛṣṇa
+Shyāmal|श्यामल|b|dark-hued
+Shyāmsundar|श्यामसुंदर|b|the dark and beautiful one; Kṛṣṇa
+Shraddhā|श्रद्धा|g|faith, trust
+Shrāvaṇī|श्रावणी|g|the full moon of the month of Śrāvaṇa
+Shravyā|श्रव्या|g|pleasant to hear
+Shyāmā|श्यामा|g|dark; a name of Kālī and of Rādhā
+Shyāmalā|श्यामला|g|dark-hued; the goddess
+Shwetā|श्वेता|g|white, bright
+Shrīdhar|श्रीधर|b|bearer of Śrī; Viṣṇu
+Shrīkānt|श्रीकांत|b|beloved of Śrī; Viṣṇu
+Shrīnivās|श्रीनिवास|b|abode of Śrī; Viṣṇu
+Shrīrām|श्रीराम|b|the lord Rāma
+Shrīnāth|श्रीनाथ|b|lord of Śrī; Viṣṇu
+Shrīpati|श्रीपति|b|husband of Śrī; Viṣṇu
+Shrīrang|श्रीरंग|b|the lord of Śrīraṅgam; Viṣṇu
+Shrīvatsa|श्रीवत्स|b|the mark on Viṣṇu's chest
+Shrīnidhi|श्रीनिधि|e|treasure of good fortune; Viṣṇu
+Shrī|श्री|g|radiance, good fortune; Lakṣmī
+Shrīdevī|श्रीदेवी|g|the goddess Śrī; Lakṣmī
+Shriyā|श्रिया|g|good fortune; Lakṣmī
+Shrīvidyā|श्रीविद्या|g|the sacred knowledge of the goddess
+Shruti|श्रुति|g|what is heard; the Veda; a musical interval
+Shrutakīrti|श्रुतकीर्ति|g|of well-known fame; wife of Śatrughna
+Shreyas|श्रेयस|b|the better; the highest good
+Shreshṭh|श्रेष्ठ|b|best
+Shreyā|श्रेया|g|the better; auspicious
+Shlok|श्लोक|b|verse of praise
+Swāmī|स्वामी|b|master, lord
+Swāmināthan|स्वामिनाथन|b|Murugan as his father's teacher, at Swāmimalai|ta
+Swarūp|स्वरूप|b|one's own form, true nature
+Swarāj|स्वराज|b|self-rule
+Swastik|स्वस्तिक|b|the mark of well-being
+Swapnil|स्वप्निल|b|of dreams, dreamy|hi
+Swayam|स्वयं|b|oneself, by oneself
+Smaraṇ|स्मरण|b|remembrance
+Stavan|स्तवन|b|hymn of praise
+Sparsh|स्पर्श|b|touch
+Spandan|स्पंदन|b|pulse, heartbeat
+Skanda|स्कंद|b|the god of war, son of Śiva
+Swāti|स्वाति|g|the fifteenth birth star
+Swarā|स्वरा|g|musical note
+Swarṇā|स्वर्णा|g|golden
+Swarṇalatā|स्वर्णलता|g|golden creeper
+Swapnā|स्वप्ना|g|dream
+Swasti|स्वस्ति|g|well-being, blessing
+Swayamprabhā|स्वयंप्रभा|g|shining by her own light
+Spandanā|स्पंदना|g|pulse, heartbeat|te
+Sravantī|स्रवंती|g|flowing; a river
+Sṛjan|सृजन|b|creation
+Snigdhā|स्निग्धा|g|tender, affectionate
+Smitā|स्मिता|g|smiling
+Smṛti|स्मृति|g|memory, remembrance
+Sṛshṭi|सृष्टि|g|creation
+Sṛjanā|सृजना|g|creation, creativity|te|Srujana
+Stuti|स्तुति|g|praise, hymn
+Sphūrti|स्फूर्ति|g|liveliness, inspiration
+Snehal|स्नेहल|e|affectionate|mr
+Snehā|स्नेहा|g|affection
+Snehlatā|स्नेहलता|g|creeper of affection
+Hṛday|हृदय|b|heart
+Hṛshīkesh|हृषीकेश|b|lord of the senses; Viṣṇu
+Chyavan|च्यवन|b|the sage restored to youth`;
+
+// Names that begin with B. The table has no Ba: many almanacs read its Va, Vi, Vu, Ve, Vo as
+// Ba, Bi, Bu, Be, Bo (ALSO_READ_AS in the engine), and these names are shown under that reading only.
+const B_RAW = `
+Bālakṛshṇa|बालकृष्ण|b|the child Kṛṣṇa
+Bālagopāl|बालगोपाल|b|the child cowherd; Kṛṣṇa
+Bālāji|बालाजी|b|Veṅkaṭeśvara of Tirupati
+Balarām|बलराम|b|Rāma the strong; Kṛṣṇa's elder brother
+Baldev|बलदेव|b|the strong god; Balarāma
+Balvant|बलवंत|b|strong
+Balbīr|बलबीर|b|strong and brave|pa
+Bali|बलि|b|offering; the generous king of the Vāmana story
+Badrī|बद्री|b|the jujube tree; Viṣṇu's shrine at Badrīnāth
+Badrīnāth|बद्रीनाथ|b|lord of Badrī; Viṣṇu
+Bajrang|बजरंग|b|with limbs like the thunderbolt; Hanumān|hi
+Bansī|बंसी|b|flute|hi
+Bansīdhar|बंसीधर|b|flute-bearer; Kṛṣṇa|hi
+Banwārī|बनवारी|b|dweller in the groves; Kṛṣṇa|hi
+Basant|बसंत|b|spring|hi
+Bādal|बादल|b|cloud|hi
+Bahādur|बहादुर|b|brave|ur
+Bakul|बकुल|e|the fragrant bakula flower
+Bālā|बाला|g|young girl; the goddess as a child
+Bānī|बानी|g|speech, word|hi
+Barkhā|बरखा|g|rain|hi
+Basantī|बसंती|g|of spring|hi
+Bahār|बहार|g|spring, bloom|ur
+Bimal|बिमल|b|spotless, pure|hi
+Bipin|बिपिन|b|forest|hi
+Bihārī|बिहारी|b|one who sports; Kṛṣṇa|hi
+Bijay|बिजय|b|victory|hi
+Bīr|बीर|b|brave, hero|pa
+Bīrbal|बीरबल|b|strong hero|hi
+Bishan|बिशन|b|Viṣṇu, as spoken|pa
+Bilva|बिल्व|b|the bael tree, dear to Śiva
+Bindu|बिंदु|g|drop, point
+Bindiyā|बिंदिया|g|the dot worn on the forehead|hi
+Bimalā|बिमला|g|spotless, pure|hi
+Bijlī|बिजली|g|lightning|hi
+Bīnā|बीना|g|the vīṇā, the lute|hi
+Buddha|बुद्ध|b|the awakened one
+Budh|बुध|b|wise; Mercury
+Buddhi|बुद्धि|g|intelligence, understanding
+Bulbul|बुलबुल|g|nightingale, songbird|ur
+Baidyanāth|बैद्यनाथ|b|lord of physicians; Śiva|hi
+Baijnāth|बैजनाथ|b|lord of physicians; Śiva|hi
+Belā|बेला|g|jasmine; a moment of time
+Baisākhī|बैसाखी|g|the spring harvest festival|pa
+Bodh|बोध|b|awakening, understanding
+Baudhāyan|बौधायन|b|the ancient sage and mathematician
+Bodhi|बोधि|e|awakening`;
 
 const strip = (s: string) => s.replace(/ṛ/g, "ri").replace(/Ṛ/g, "Ri").normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
 
@@ -2062,22 +2328,48 @@ export function soundOf(name: string): string {
   return `${head.charAt(0).toUpperCase()}${head.slice(1)}${cls}`;
 }
 
+const FIRST = /^(chh|ch|sh|kh|gh|jh|th|dh|ph|bh|[^aeiou])/;
+
+/**
+ * How a name opens. `joined` is the opening as written when it is a joined sound ("Shr" for Shruti,
+ * "Kr" for Kṛshṇa, since ऋ is said "ri"), else empty. `sound` is the first consonant with the first
+ * vowel: for a plain opening that is the sound of the old table; for a joined one it is the modern
+ * habit of naming sites and many astrologers, which the table itself knows nothing of.
+ */
+export function openingOf(name: string): { sound: string; joined: string } {
+  const p = strip(name).toLowerCase();
+  const head = /^[^aeiou]*/.exec(p)?.[0] ?? "";
+  const v = VOWEL.exec(p.slice(head.length))?.[1];
+  const first = FIRST.exec(head)?.[1] ?? "";
+  if (!v || head.length <= first.length) return { sound: soundOf(name), joined: "" };
+  return {
+    sound: `${first.charAt(0).toUpperCase()}${first.slice(1)}${CLASS[v] ?? ""}`,
+    joined: `${head.charAt(0).toUpperCase()}${head.slice(1)}`,
+  };
+}
+
 const GENDER: Record<string, NameGender> = { g: "girl", b: "boy", e: "either" };
 
-function parse(sound: string, block: string): BabyName[] {
+function parse(sound: string | null, block: string): BabyName[] {
   const out: BabyName[] = [];
   for (const line of block.split("\n")) {
     if (!line.trim()) continue;
     const [name = "", deva = "", g = "", meaning = "", origin = "", plain = ""] = line.split("|").map((x) => x.trim());
-    out.push({
+    const n: BabyName = {
       name,
       plain: plain || strip(name),
       deva,
       gender: GENDER[g] ?? "either",
       meaning,
       origin: (origin || "sa") as NameOrigin,
-      sound,
-    });
+      sound: sound ?? "",
+    };
+    if (sound === null) {
+      const o = openingOf(name);
+      n.sound = o.sound;
+      n.joined = o.joined;
+    }
+    out.push(n);
   }
   return out;
 }
@@ -2088,6 +2380,31 @@ export const NAMES_BY_SOUND: Readonly<Record<string, readonly BabyName[]>> = Obj
 );
 
 export const ALL_NAMES: readonly BabyName[] = Object.values(NAMES_BY_SOUND).flat();
+
+/**
+ * Names that open with a joined sound, in the order written. Each carries `joined` and the sound a
+ * modern habit files it under; they are never part of ALL_NAMES or NAMES_BY_SOUND.
+ */
+export const JOINED_NAMES: readonly BabyName[] = parse(null, JOINED);
+
+/**
+ * Names that begin with B, each filed under the Va-sound many almanacs read as its own, with
+ * `readAs` saying how it really begins. Never part of ALL_NAMES or NAMES_BY_SOUND.
+ */
+export const B_NAMES: readonly BabyName[] = parse("", B_RAW).map((n) => {
+  const readAs = soundOf(n.name);
+  return { ...n, sound: `V${readAs.slice(1)}`, readAs };
+});
+
+/** The B names for a sound of the table that is also read with B ("Va" → the Ba names). */
+export function alsoReadFor(sound: string): BabyName[] {
+  return B_NAMES.filter((n) => n.sound === sound);
+}
+
+/** The joined-sound names a modern habit files with one sound of the table. */
+export function joinedFor(sound: string): BabyName[] {
+  return JOINED_NAMES.filter((n) => n.sound === sound);
+}
 
 /** Below this many names a sound is called thin, and the screen says so. */
 export const FEW = 6;

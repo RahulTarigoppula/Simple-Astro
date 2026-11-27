@@ -166,7 +166,12 @@ function inWorker<K extends JobName>(job: K, args: Args<K>): Promise<Result<K>> 
  */
 export function compute<K extends JobName>(job: K, args: Args<K>, key: string): Promise<Result<K>> {
   const id = idOf(job, key);
-  if (cache.has(id)) return Promise.resolve(cache.get(id) as Result<K>);
+  if (cache.has(id)) {
+    const kept = cache.get(id) as Result<K>;
+    // asked for again: it moves to the young end, so the answers in use are the last to be dropped
+    remember(id, kept);
+    return Promise.resolve(kept);
+  }
   const running = inflight.get(id);
   if (running) return running as Promise<Result<K>>;
   const run = (broken || typeof Worker === "undefined" ? onMainThread(job, args) : inWorker(job, args)).then(

@@ -97,6 +97,15 @@ describe("compute without a Worker (tests, an old WebView)", () => {
     expect(peek("skyEvents", "k2")).toBeDefined();
     expect(peek("skyEvents", "k61")).toBeDefined();
   });
+
+  it("an answer asked for again is kept ahead of older ones that were not", async () => {
+    for (let i = 0; i < 60; i++) await compute("skyEvents", sky(String(i)), `k${i}`);
+    await compute("skyEvents", sky("0"), "k0");
+    await compute("skyEvents", sky("60"), "k60");
+    expect(peek("skyEvents", "k0")).toBeDefined();
+    expect(peek("skyEvents", "k1")).toBeUndefined();
+    expect(ran.main.filter((r) => r === "skyEvents:0")).toHaveLength(1);
+  });
 });
 
 describe("compute with a Worker", () => {

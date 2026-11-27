@@ -297,3 +297,34 @@
     padding-left: 18px;
   }
 }
+
+/* Long festival names (and longer scripts) break inside the band instead of running off the screen. */
+.fest-band__title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* "in 23 days" is one long word in some languages: the column grows to its longest word, never under the text. */
+.fest-row__when {
+  min-width: min-content;
+}
+/* A narrow phone: how far off the day is goes under the name, so the name and its line keep the width. */
+@media (max-width: 359px) {
+  .fest-row > summary {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .fest-row__body {
+    flex: 1 1 0;
+  }
+  .fest-row__when {
+    flex: 1 1 100%;
+    max-width: none;
+    padding-left: 60px;
+    text-align: left;
+  }
+}
+/* The stars lie behind the band. Without this the rule above (.fest-band > *) put them back in the flow
+   at night, and the whole first screen was empty sky above the festival. */
+.fest-band > .alm-stars {
+  position: absolute;
+}

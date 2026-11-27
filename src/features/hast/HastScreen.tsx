@@ -304,8 +304,14 @@ export default function HastScreen() {
         <Link className="v-btn v-btn--block" to={captureTo} replace onClick={() => countEvent("palm-camera")}>
           Open the camera
         </Link>
+        <Link className="v-btn v-btn--ghost v-btn--block" to={`${captureTo}&src=photo`} replace onClick={() => countEvent("palm-photo")}>
+          Use a photo I already have
+        </Link>
       </div>
-      <p className="bh__note">The photo stays on this device. It is never uploaded, and you can delete it any time.</p>
+      <p className="bh__note">
+        No camera, or it will not open? A photo works just as well. It stays on this device, is never uploaded, and you can delete it any
+        time.
+      </p>
     </section>
   ) : (
     <section className="bh bh--split palm-hero" aria-labelledby="palm-sum-h">
@@ -418,8 +424,8 @@ export default function HastScreen() {
                         2
                       </span>
                       <span>
-                        <b>Take the photo</b>
-                        <span>Fill the outline with the palm. The button lights up when the picture is sharp.</span>
+                        <b>Take the photo, or choose one</b>
+                        <span>With the camera, fill the outline: the button lights up when the picture is sharp.</span>
                       </span>
                     </li>
                     <li>

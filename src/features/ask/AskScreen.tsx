@@ -22,12 +22,12 @@ import {
   questionsFor,
 } from "../../engine/ask";
 import { safeZone } from "../../engine/time";
-import { type GrahaId, type Patri, PRESET_HASH, type Profile, type SignIdx } from "../../engine/types";
-import { useCompute } from "../../platform/compute";
+import type { GrahaId, Patri, Profile, SignIdx } from "../../engine/types";
 import { english, fmt } from "../forecast/util";
 import { TimeUnknownNote } from "../patri/TimeUnknownNote";
 import { AskMark } from "./AskTeaser";
 import { AskWheel } from "./AskWheel";
+import { useAskSky } from "./sky";
 import "./ask.css";
 
 export { AskMark, AskTeaser } from "./AskTeaser";
@@ -170,17 +170,46 @@ export default function AskScreen() {
   useEffect(() => {
     setGroup(question.group);
   }, [question.group]);
-  const choose = (qid: string) => setSearch({ q: qid }, { replace: true });
+  // A tapped question keeps the reader where they are, with the answer brought into view under the
+  // list. (The shared screen surface starts every new address at its top, which is right for a link
+  // from elsewhere but would throw a tap in the list back up to the band.)
+  const tabs = useRef<HTMLDivElement>(null);
+  const out = useRef<HTMLElement>(null);
+  const tapped = useRef<{ qid: string; top: number } | null>(null);
+  const choose = (qid: string) => {
+    if (qid === question.id) return;
+    const scroller = tabs.current?.closest("main");
+    tapped.current = scroller ? { qid, top: scroller.scrollTop } : null;
+    setSearch({ q: qid }, { replace: true });
+  };
+  useEffect(() => {
+    const t = tapped.current;
+    if (!t || t.qid !== question.id) return;
+    tapped.current = null;
+    const frame = requestAnimationFrame(() => {
+      const scroller = tabs.current?.closest("main");
+      if (!scroller || typeof scroller.scrollTo !== "function") return;
+      scroller.scrollTo(0, t.top);
+      const card = out.current;
+      if (!card) return;
+      // bring the answer's first lines into view when they sit under the fold
+      const over = card.getBoundingClientRect().top - (scroller.getBoundingClientRect().top + scroller.clientHeight * 0.55);
+      if (over > 0) {
+        const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scroller.scrollTo({ top: t.top + over, behavior: calm ? "auto" : "smooth" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [question.id]);
 
-  // Jupiter and Saturn over ten years are the same for everyone: read once an hour, off the main thread.
-  const sky = useCompute("askSky", { nowMs, preset: settings.preset }, `${nowMs}|${PRESET_HASH(settings.preset)}`);
+  // Jupiter and Saturn over ten years are the same for everyone: read once a day, off the main thread, and kept.
+  const sky = useAskSky(nowMs, settings.preset);
   const ready = patri && profile && patri.profileId === profile.id ? patri : null;
   const ans = useMemo(
     () => (ready && sky ? answer(ready, question.id, nowMs, settings.preset, { sky, timeUnknown }) : null),
     [ready, sky, question.id, nowMs, settings.preset, timeUnknown],
   );
 
-  const tabs = useRef<HTMLDivElement>(null);
   useKeepInView(tabs, group);
 
   if (profiles === undefined) return <Page label="Ask the chart">{null}</Page>;
@@ -356,7 +385,7 @@ export default function AskScreen() {
 
       {ans ? (
         <Reveal key={`${profile.id}-${ans.questionId}`} i={1} className="ask-out">
-          <section className="v-card ask-ans" aria-labelledby="ask-ans-h" data-v={ans.verdict ?? undefined}>
+          <section ref={out} className="v-card ask-ans" aria-labelledby="ask-ans-h" data-v={ans.verdict ?? undefined}>
             <p className="ask-ans__q">{question.text}</p>
             {ans.word ? (
               <p className="ask-ans__word">
@@ -377,6 +406,12 @@ export default function AskScreen() {
                   </li>
                 ))}
               </ol>
+            ) : null}
+            {question.kind === "windows" && ans.windows.length ? (
+              <p className="ask-ans__limits">
+                The time outside {ans.windows.length > 1 ? "these windows" : "this window"} is not marked against {question.matter}: these
+                are only the stretches the old rules single out.
+              </p>
             ) : null}
             {ans.limits && ans.available ? <p className="ask-ans__limits">{ans.limits}</p> : null}
           </section>

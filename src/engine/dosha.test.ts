@@ -246,16 +246,16 @@ describe("Sāḍe Sātī", () => {
   const at = (years: number) => sadeSatiDosha(ss, { nowMs: T0 + years * Y, birthMs: T0 - 20 * Y, zone: ZONE });
 
   it("names the part running now and when it ends", () => {
-    for (const [years, phase] of [
-      [1, "rising"],
-      [4, "peak"],
-      [6, "setting"],
+    for (const [years, phase, word] of [
+      [1, "rising", "first"],
+      [4, "peak", "middle"],
+      [6, "setting", "last"],
     ] as const) {
       const { finding, detail } = at(years);
       expect(detail.now).toBe(phase);
       expect(finding.applies).toBe("yes");
       expect(finding.word).toBe("Running now");
-      expect(finding.line).toContain(`in its ${phase} part, until about `);
+      expect(finding.line).toContain(`in its ${word} part, until about `);
       expect(finding.line).toMatch(/The whole season closes around Jul 2027\.$/);
     }
   });
@@ -309,7 +309,7 @@ describe("the whole check", () => {
       [
         "kuja: cancelled · Cancelled · Later convention · Mars is in a counted house, and the chart itself carries 2 standard exceptions. Jupiter aspects Mars.",
         "kala-sarpa: mild · Partial · Later convention · Six of the seven planets are on one side of the line between Rāhu and Ketu; Jupiter is on the other side.",
-        "sade-sati: yes · Running now · Later convention · Running now, in its peak part, until about Jun 2027. The whole season closes around Apr 2030.",
+        "sade-sati: yes · Running now · Later convention · Running now, in its middle part, until about Jun 2027. The whole season closes around Apr 2030.",
         "pitri: yes · 3 of 3 found · Schools differ · All three commonly cited combinations occur in this chart.",
       ]
     `);

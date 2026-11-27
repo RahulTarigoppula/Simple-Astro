@@ -322,15 +322,13 @@ export default function FestivalsScreen() {
       <div className="fest-band__text">
         <p className="fest-band__eyebrow">{next.kind === "festival" ? t("fest.next") : t("fest.coming")}</p>
         <h1 id="fest-h" className="fest-band__title">
-          {festivalNameL(lang, next)}
-          <span className="fest-band__in">, {relDays(lang, nextIn)}</span>
+          {festivalNameL(lang, next)}, <span className="fest-band__in">{relDays(lang, nextIn)}</span>
         </h1>
         <p className="fest-band__date">
           {fmtDate(lang, next.dateMs + 12 * HOUR, zone, { weekday: "long", day: "numeric", month: "long" })}
-          <span className="fest-band__skt" lang={lang === "en" ? undefined : "sa-Latn"}>
-            {" "}
-            · {next.sanskrit}
-          </span>
+          {/* The Sanskrit names in Latin letters help an English reader; in the other languages the name above
+              is already the one the family uses, and the row below still lists them under "also called". */}
+          {lang === "en" ? <span className="fest-band__skt"> · {next.sanskrit}</span> : null}
         </p>
         <p className="fest-band__note" lang={lang !== "en" && festivalNoteL(lang, next) === null ? "en" : undefined}>
           {festivalNoteL(lang, next) ?? next.note}

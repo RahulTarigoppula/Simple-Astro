@@ -6,9 +6,10 @@ import { saveSettings, upsertProfile } from "../../data/repo";
 import { QUESTIONS } from "../../engine/ask";
 import { REFERENCE_PROFILE } from "../../engine/patri";
 import { resolveBirthMoment } from "../../engine/time";
-import { DEFAULT_PRESET, type Profile } from "../../engine/types";
+import { DEFAULT_PRESET, PRESET_HASH, type Profile } from "../../engine/types";
 import { resetCompute } from "../../platform/compute";
 import AskScreen, { AskTeaser } from "./AskScreen";
+import { keptSky, skyDay } from "./sky";
 
 const ID = REFERENCE_PROFILE.id;
 const WORD = /^(Strong|Good|Mixed|Go gently)$/;
@@ -93,6 +94,8 @@ describe("Ask the chart", () => {
     for (const li of items)
       expect(li).toHaveTextContent(/(\w+ \d{4} to \w+ \d{4})|(Now to \w+ \d{4})|(From \w+ \d{4} onwards)|(Now, and on)/);
     expect(screen.queryByText(WORD)).toBeNull(); // a timing question is answered with windows, not a word
+    // a worried reader is told the rest of the time is not marked against it
+    expect(screen.getByText(/^The time outside (this window|these windows) is not marked against marriage/)).toBeInTheDocument();
 
     // another question in the same group
     fireEvent.click(screen.getByRole("radio", { name: "What does my chart say about marriage and partnership?" }));
@@ -111,6 +114,31 @@ describe("Ask the chart", () => {
     expect(await screen.findByRole("heading", { level: 2, name: /Saturn's seven-and-a-half-year passage/ })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Timing" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("radio", { name: "Am I in Saturn's seven and a half years?" })).toBeChecked();
+  }, 30000);
+
+  it("keeps the day's sky on the device, so the next opening answers without the background worker", async () => {
+    localStorage.removeItem("vyom-ask-sky");
+    await upsertProfile(REFERENCE_PROFILE);
+    await saveSettings({ activeProfileId: ID, preset: DEFAULT_PRESET });
+    const first = renderAt();
+    await screen.findByRole("heading", { name: "Why" }, WAIT);
+    await waitFor(() => expect(localStorage.getItem("vyom-ask-sky")).toBeTruthy());
+    const kept = JSON.parse(localStorage.getItem("vyom-ask-sky") ?? "{}") as { sky: { nowMs: number; jupiter: unknown[] } };
+    expect(kept.sky.nowMs % 86_400_000).toBe(0);
+    expect(kept.sky.jupiter.length).toBeGreaterThan(5);
+    expect(keptSky(skyDay(Date.now()), PRESET_HASH(DEFAULT_PRESET))).toBeTruthy();
+    // a sky kept for another day or another preset is not used
+    expect(keptSky(skyDay(Date.now()) + 86_400_000, PRESET_HASH(DEFAULT_PRESET))).toBeUndefined();
+    expect(keptSky(skyDay(Date.now()), "other")).toBeUndefined();
+    first.unmount();
+
+    // nothing kept in memory, and the worker path would have to start again: the kept sky answers
+    resetCompute();
+    renderAt("/ask?q=job-change");
+    expect(await screen.findByRole("heading", { level: 2, name: /change of work/ }, WAIT)).toBeInTheDocument();
+    // a broken record is ignored, never thrown on
+    localStorage.setItem("vyom-ask-sky", "{not json");
+    expect(keptSky(skyDay(Date.now()), PRESET_HASH(DEFAULT_PRESET))).toBeUndefined();
   }, 30000);
 
   it("moves through the questions with the arrow keys", async () => {

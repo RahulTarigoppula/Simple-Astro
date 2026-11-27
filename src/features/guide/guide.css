@@ -1,4 +1,16 @@
-/* Guide: six things to do as one list, what is real and what is tradition, then every word in folds. */
+/* Guide: three first steps, the rest in the More screen's groups (folded), what is real and what is
+   tradition, then every word in folds. */
+.guide-tools__list {
+  margin: 0;
+  padding: 0 6px 10px;
+  list-style: none;
+}
+.guide-tools__list > li + li {
+  border-top: 1px solid var(--card-edge);
+}
+.guide-tools__list .v-row {
+  padding-inline: 14px;
+}
 .guide-steps__n {
   font: 540 1.125rem / 1 var(--font-display);
 }
